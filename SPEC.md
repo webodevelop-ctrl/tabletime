@@ -102,8 +102,10 @@ If the slot fills while the guest is typing, the page says so, refreshes the slo
 | From | To | By |
 |---|---|---|
 | Booked | Cancelled | Guest or staff |
-| Booked | Arrived or No-show | Staff |
+| Booked | Arrived or No-show, from the booking day on | Staff |
 | Arrived or No-show | Booked, Arrived or No-show, to fix a mistake **(assumed)** | Staff |
+
+Arrived and No-show are refused before the booking day, in Paris time, whatever the current status. Going back to Booked is allowed on any day.
 
 Cancelled is final. In the data and the API, the statuses are `booked`, `cancelled`, `arrived` and `no_show`.
 
@@ -122,7 +124,7 @@ Every staff page and staff API route requires sign-in. Visitors who are not sign
 
 - Opens on today, with navigation to other dates.
 - Lists bookings by slot with name, party size, phone, email, status and source (online or phone), plus seats taken and capacity for each slot.
-- Staff can cancel a booking, after a confirmation prompt, or mark it Arrived or No-show.
+- Staff can cancel a booking, after a confirmation prompt, or mark it Arrived or No-show. Before the booking day, those two buttons are not shown.
 - When staff cancel, the guest is emailed if an address is on file **(assumed)**.
 - New bookings and changes appear without reloading, within 5 seconds **(assumed)**. The page polls the API, which needs no extra infrastructure.
 - If updates stop arriving, the page says so rather than silently showing old data.

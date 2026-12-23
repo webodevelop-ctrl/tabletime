@@ -1,5 +1,7 @@
 import { after } from "next/server";
 import { ApiError, apiRoute, parseId, readBody } from "@/lib/api";
+import { today } from "@/lib/dates";
+import { needsDayReached } from "@/lib/day";
 import { getPool } from "@/lib/db";
 import { sendCancellation } from "@/lib/mailer";
 import {
@@ -19,14 +21,18 @@ export const PATCH = apiRoute(async (request, { params }: Context) => {
   const body = await readBody(request, ["status"]);
   const status = parseStatus(body.status);
 
+  // The latest day a booking can have for this change, or null for any day.
+  const lastDay = needsDayReached(status) ? today() : null;
+
   // The current status is checked by the update itself, so two members acting
   // at the same time can't both succeed on a change that is no longer allowed.
   const pool = getPool();
   const { rows } = await pool.query<Reservation>(
     `UPDATE reservations SET status = $2, updated_at = now()
      WHERE id = $1 AND status = ANY($3::text[])
+       AND ($4::date IS NULL OR date <= $4::date)
      RETURNING ${RESERVATION_COLUMNS}`,
-    [id, status, PREVIOUS_STATUSES[status]],
+    [id, status, PREVIOUS_STATUSES[status], lastDay],
   );
   const changed = rows[0];
   if (changed) {
@@ -45,9 +51,12 @@ export const PATCH = apiRoute(async (request, { params }: Context) => {
       "This reservation doesn't exist",
     );
   }
+  const previous = current.rows[0].status;
   throw new ApiError(
     409,
     "STATUS_CHANGE_NOT_ALLOWED",
-    `A reservation can't go from ${current.rows[0].status} to ${status}`,
+    lastDay && PREVIOUS_STATUSES[status].includes(previous)
+      ? `A reservation can't be marked ${status} before its day`
+      : `A reservation can't go from ${previous} to ${status}`,
   );
 });

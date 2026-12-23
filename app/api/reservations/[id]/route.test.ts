@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { today } from "@/lib/dates";
 import { createSessionToken } from "@/lib/session";
 import { PATCH } from "./route";
 
@@ -36,7 +37,10 @@ beforeEach(() => {
   vi.stubEnv("SESSION_SECRET", "a".repeat(32));
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 // The table in SPEC.md: what each status can follow.
 it.each([
@@ -50,7 +54,9 @@ it.each([
 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ id: 5, status });
-  expect(query.mock.calls[0][1]).toEqual([5, status, previous]);
+  // Arrived and No-show are limited to bookings up to today.
+  const lastDay = ["arrived", "no_show"].includes(status) ? today() : null;
+  expect(query.mock.calls[0][1]).toEqual([5, status, previous, lastDay]);
   expect(mailer.sendCancellation).toHaveBeenCalledTimes(
     status === "cancelled" ? 1 : 0,
   );
@@ -66,6 +72,22 @@ it("refuses a change that isn't allowed", async () => {
   const { error } = await response.json();
   expect(error.code).toBe("STATUS_CHANGE_NOT_ALLOWED");
   expect(error.message).toContain("from cancelled to arrived");
+});
+
+it("refuses to mark a booking for tomorrow as arrived", async () => {
+  // Still the 23rd in Paris, only just.
+  vi.useFakeTimers({ now: new Date("2026-12-23T22:30:00Z") });
+  const booking = { id: 5, date: "2026-12-24", status: "booked" };
+  // Like the database: an update limited to today's bookings finds no row.
+  query.mockImplementation(async (sql: string, values: unknown[]) => {
+    if (!sql.startsWith("UPDATE")) return { rows: [booking] };
+    if (values.includes("2026-12-23")) return { rows: [] };
+    return { rows: [{ ...booking, status: values[1] }] };
+  });
+  const response = await patch("5", { status: "arrived" });
+
+  expect(response.status).toBe(409);
+  expect((await response.json()).error.code).toBe("STATUS_CHANGE_NOT_ALLOWED");
 });
 
 it("returns 404 when the reservation doesn't exist", async () => {

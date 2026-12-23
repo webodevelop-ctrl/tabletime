@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { addDays, isDay } from "@/lib/dates";
 import {
-  ACTIONS,
+  actionsFor,
   daySlots,
   formatDay,
   guests,
@@ -91,7 +91,7 @@ export function DayView({ date, today }: { date: string; today: string }) {
             capacity={slot.seats}
             bookings={slot.bookings.map((booking) => ({
               ...booking,
-              actions: ACTIONS[booking.status],
+              actions: actionsFor(booking),
               pending: pending.has(booking.id),
               error: errors[booking.id],
             }))}

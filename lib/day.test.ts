@@ -1,6 +1,7 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import {
   ACTIONS,
+  actionsFor,
   daySlots,
   formatDay,
   openDayFrom,
@@ -9,6 +10,8 @@ import {
 } from "./day";
 import { PREVIOUS_STATUSES, type Status } from "./reservations";
 
+afterEach(() => vi.useRealTimers());
+
 it("offers exactly the status changes that the API allows", () => {
   for (const from of Object.keys(ACTIONS) as Status[]) {
     const allowed = (Object.keys(PREVIOUS_STATUSES) as Status[]).filter(
@@ -16,6 +19,19 @@ it("offers exactly the status changes that the API allows", () => {
     );
     expect([...ACTIONS[from]].sort()).toEqual(allowed.sort());
   }
+});
+
+it.each<[Status, string, Status[]]>([
+  ["booked", "2026-12-22", ["arrived", "no_show", "cancelled"]],
+  ["booked", "2026-12-23", ["arrived", "no_show", "cancelled"]],
+  ["booked", "2026-12-24", ["cancelled"]],
+  // A mistake made before the day can still be undone.
+  ["arrived", "2026-12-24", ["booked"]],
+  ["no_show", "2026-12-24", ["booked"]],
+])("offers, for a %s booking on %s, %j", (status, date, actions) => {
+  // Still the 23rd in Paris, only just.
+  vi.useFakeTimers({ now: new Date("2026-12-23T22:30:00Z") });
+  expect(actionsFor({ status, date })).toEqual(actions);
 });
 
 it.each([

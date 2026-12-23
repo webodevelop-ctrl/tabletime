@@ -1,5 +1,5 @@
 // Helpers for the staff pages. They run in the browser: no Node.js imports.
-import { addDays } from "./dates";
+import { addDays, today } from "./dates";
 import type { Reservation, Status } from "./reservations";
 import type { Slot } from "./slots";
 
@@ -13,6 +13,20 @@ export const ACTIONS: Record<Status, readonly Status[]> = {
   no_show: ["arrived", "booked"],
   cancelled: [],
 };
+
+/** Whether a guest came or not can't be known before the booking's day. */
+export function needsDayReached(status: Status): boolean {
+  return status === "arrived" || status === "no_show";
+}
+
+/** The changes staff can make to a booking today, in Paris. */
+export function actionsFor({
+  status,
+  date,
+}: Pick<Booking, "status" | "date">): Status[] {
+  const reached = date <= today();
+  return ACTIONS[status].filter((next) => reached || !needsDayReached(next));
+}
 
 /** From 1 (Monday) to 7 (Sunday). */
 export function weekdayOf(day: string): number {

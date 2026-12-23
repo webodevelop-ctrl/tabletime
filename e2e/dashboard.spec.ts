@@ -77,6 +77,8 @@ test.use({ viewport: { width: 360, height: 740 } });
 test("staff mark a guest, then cancel a booking after confirming", async ({
   page,
 }) => {
+  // Guests can be marked from the day of their booking.
+  await page.clock.setFixedTime(new Date(`${DAY}T12:00:00Z`));
   const sent = await openStaffArea(page, [
     booking(1, { name: "Camille" }),
     booking(2, { name: "Sam", partySize: 2 }),
