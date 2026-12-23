@@ -1,0 +1,94 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws
+
+env:
+  AWS_REGION: eu-north-1
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    # Same processor as the hosted container
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # This repository's logs are public.
+      - name: Hide the account number
+        run: |
+          account=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$account"
+          echo "REGISTRY=$account.dkr.ecr.$AWS_REGION.amazonaws.com" >> "$GITHUB_ENV"
+
+      - name: Create the stack, first time only
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: |
+          if aws cloudformation describe-stacks --stack-name tabletime > /dev/null 2>&1; then
+            echo "The stack exists"
+            exit 0
+          fi
+          vpc=$(aws ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
+          subnets=$(aws ec2 describe-subnets --filters "Name=vpc-id,Values=$vpc" Name=default-for-az,Values=true \
+            --query 'sort_by(Subnets,&AvailabilityZone)[:2].SubnetId | join(`,`,@)' --output text)
+          aws cloudformation deploy --stack-name tabletime --template-file infra/stack.yml \
+            --capabilities CAPABILITY_NAMED_IAM --tags project=tabletime \
+            --parameter-overrides "VpcId=$vpc" "SubnetIds=$subnets" \
+            "DbPassword=$DB_PASSWORD" "SessionSecret=$SESSION_SECRET"
+
+      - name: Build and push the image
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          docker build --tag "$REGISTRY/tabletime:$GITHUB_SHA" .
+          docker push --quiet "$REGISTRY/tabletime:$GITHUB_SHA"
+
+      - name: Deploy the site
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: |
+          # Parameters that aren't given keep their value.
+          deploy() {
+            aws cloudformation deploy --stack-name tabletime --template-file infra/stack.yml \
+              --capabilities CAPABILITY_NAMED_IAM --tags project=tabletime --no-fail-on-empty-changeset \
+              --parameter-overrides "DbPassword=$DB_PASSWORD" "SessionSecret=$SESSION_SECRET" "$@"
+          }
+          site_url() {
+            local endpoint
+            endpoint=$(aws cloudformation describe-stacks --stack-name tabletime \
+              --query "Stacks[0].Outputs[?OutputKey=='Endpoint'].OutputValue | [0]" --output text)
+            endpoint=${endpoint#https://}
+            [ "$endpoint" = None ] || echo "https://${endpoint%/}"
+          }
+          url=$(site_url)
+          deploy "ImageTag=$GITHUB_SHA" "SiteUrl=$url"
+          # The address is only known once the service exists; emails need it.
+          if [ -z "$url" ]; then
+            url=$(site_url)
+            deploy "SiteUrl=$url"
+          fi
+          echo "SITE_URL=$url" >> "$GITHUB_ENV"
+          echo "Site: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the site and its database
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 12 --retry-delay 10 --retry-all-errors "$SITE_URL/api/health"
+
+      - name: Explain a failure
+        if: failure()
+        run: |
+          aws cloudformation describe-stack-events --stack-name tabletime \
+            --query "StackEvents[?contains(ResourceStatus,'FAILED')]|[:10].[Timestamp,LogicalResourceId,ResourceStatusReason]" --output text || true

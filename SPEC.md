@@ -119,7 +119,7 @@ Every staff page and staff API route requires sign-in. Visitors who are not sign
 - From `/dashboard`, any signed-in member can add a teammate by entering a name, an email and an initial password **(assumed)**. All members have the same rights.
 - After 10 failed sign-ins from one IP address, or 20 for one email, within 15 minutes, further attempts are refused until the oldest failures are more than 15 minutes old **(assumed)**.
 - Members can change their own password **(assumed)**, by giving the current one. Passwords have 8 to 128 characters **(assumed)**.
-- Locally, `npm run seed` creates a demo account. In production, a separate command-line script creates the first account and can reset a forgotten password **(assumed)**.
+- Locally, `npm run seed` creates a demo account. The hosted site gets the same demo account when its database is empty (section 8). Its password is public: before real use, replace it. No script creates another first account or resets a forgotten password yet.
 
 ### Day view (`/dashboard`)
 
@@ -165,7 +165,7 @@ The private link is `SITE_URL/reservation/<token>`. Emails never repeat the gues
 | Tests | Vitest (rules and API), Playwright (user journeys) |
 | Local setup | Docker: app, PostgreSQL, Mailpit |
 | CI | GitHub Actions: lint, unit tests and build (which checks types), with no database. End-to-end tests run locally |
-| Hosting | AWS, after the app works locally and in CI; services to be chosen then |
+| Hosting | AWS, `eu-north-1`: ECS Express Mode (one container) and Aurora PostgreSQL Serverless v2, paused when idle |
 
 Configuration, including the database URL, SMTP settings and public site URL, comes from environment variables. Secrets are never committed.
 
@@ -195,6 +195,16 @@ There are three tables.
 - deletes every booking, then creates 10 over the next two open days, today included, covering every status and both sources.
 
 On the first of those days, 12:30 is full and 20:00 has 6 seats booked. The seed refuses to run in production, or on a database that isn't on the same computer or Docker network **(assumed)**.
+
+### Hosting
+
+One CloudFormation stack, `infra/stack.yml`, managed by two GitHub Actions workflows started by hand: Deploy and Destroy. Destroy deletes the database and its backups for good.
+
+- The address is HTTPS, provided by AWS. Emails go to the CloudWatch log, kept 7 days.
+- When the container starts, it applies the pending migrations, then adds the demo data if there is no account and no booking. It never deletes data. If either step fails, the site doesn't start.
+- The database pauses after 5 minutes without a connection; the next request that needs it waits 15 seconds or more. An open day view keeps it awake. So does regular monitoring of `/api/health`, so the load balancer checks `/` instead.
+- There is only one container, because the request limits are kept in its memory.
+- The GitHub user's permissions are in `infra/github-user-policy.json`. Repository secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `DB_PASSWORD`, `SESSION_SECRET`.
 
 ### API
 
@@ -246,8 +256,8 @@ Errors return JSON with a stable code and a readable message: 400 for invalid in
 2. **Past slots today:** under rule 6, a guest can book today's 12:00 slot at 15:00. Recommendation: hide slots whose time has passed, if this was not intended.
 3. **Groups above a slot's capacity:** a group of 12 calls, but a slot has 10 seats. Staff must split the group across slots or raise that weekday's seats.
 4. **Menu:** the dishes and prices in `lib/menu.ts` are invented. Confirm or replace them before the site goes public, and say which dishes are vegetarian and which allergens they contain.
-5. **AWS:** services, region, domain and production email provider are chosen at the deployment step.
-6. **Request limits:** the counts per IP address and for failed sign-ins are kept in the app's memory, so a restart clears them and several instances don't share them. They use the last address in `X-Forwarded-For`, so on AWS the app must only be reachable through one proxy that adds the visitor's address: reached directly, a visitor can forge it; behind two proxies, all visitors may count as one. Check this when hosting is chosen.
+5. **AWS:** a domain and a production email provider are still to be chosen.
+6. **Request limits:** the counts per IP address and for failed sign-ins are kept in the app's memory, so a restart clears them and several instances don't share them. They use the last address in `X-Forwarded-For`, so on AWS the app must only be reachable through one proxy that adds the visitor's address: reached directly, a visitor can forge it; behind two proxies, all visitors may count as one. The load balancer is that one proxy, and there is one container.
 7. **Legal notice and privacy page:** neither exists. They need the owner's details (publisher, host, contact) and approved text. Add their links beside "Staff sign-in" at the end of the home page.
 
 ## 12. Build order

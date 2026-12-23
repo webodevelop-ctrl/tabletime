@@ -1,0 +1,236 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: TableTime - ECS Express Mode and an Aurora PostgreSQL database that pauses when idle
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Two public subnets, in two availability zones
+  DbPassword:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    AllowedPattern: "[A-Za-z0-9]+"
+  SessionSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+  ImageTag:
+    Type: String
+    Default: ""
+    Description: Empty on the very first pass, which creates the registry the image is pushed to
+  SiteUrl:
+    Type: String
+    Default: ""
+    Description: Known once the service exists; used in email links
+
+Conditions:
+  HasImage: !Not [!Equals [!Ref ImageTag, ""]]
+  HasSiteUrl: !Not [!Equals [!Ref SiteUrl, ""]]
+
+Resources:
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: tabletime
+      EmptyOnDelete: true
+      LifecyclePolicy:
+        LifecyclePolicyText: >-
+          {"rules":[{"rulePriority":1,"description":"Keep the last 3 images",
+          "selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":3},
+          "action":{"type":"expire"}}]}
+
+  # Emails are written here, with guest addresses and private links.
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: /tabletime/site
+      RetentionInDays: 7
+
+  # Express Mode adds its own group, which lets the load balancer in.
+  # This one only identifies the containers to the database.
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: TableTime containers
+      VpcId: !Ref VpcId
+      Tags:
+        - { Key: project, Value: tabletime }
+
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: TableTime database, open to the containers only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref TaskSecurityGroup
+      Tags:
+        - { Key: project, Value: tabletime }
+
+  DatabaseSubnets:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupName: tabletime
+      DBSubnetGroupDescription: TableTime database
+      SubnetIds: !Ref SubnetIds
+
+  # Destroy deletes the data for good: no final snapshot, which would be billed.
+  Database:
+    Type: AWS::RDS::DBCluster
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBClusterIdentifier: tabletime
+      Engine: aurora-postgresql
+      EngineVersion: "18.7"
+      DatabaseName: tabletime
+      MasterUsername: tabletime
+      MasterUserPassword: !Ref DbPassword
+      DBSubnetGroupName: !Ref DatabaseSubnets
+      VpcSecurityGroupIds: [!Ref DatabaseSecurityGroup]
+      StorageEncrypted: true
+      BackupRetentionPeriod: 1
+      ServerlessV2ScalingConfiguration:
+        MinCapacity: 0
+        MaxCapacity: 1
+        SecondsUntilAutoPause: 300
+
+  DatabaseInstance:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: tabletime
+      DBClusterIdentifier: !Ref Database
+      DBInstanceClass: db.serverless
+      Engine: aurora-postgresql
+      PubliclyAccessible: false
+
+  # no-verify: encrypted, without checking the certificate, on a private network.
+  TableTimeSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: TableTime settings that must stay secret
+      SecretString: !Sub '{"DATABASE_URL":"postgresql://tabletime:${DbPassword}@${Database.Endpoint.Address}:5432/tabletime?sslmode=no-verify","SESSION_SECRET":"${SessionSecret}"}'
+
+  # Here rather than in the role: the GitHub user can't write role policies.
+  SecretAccess:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      SecretId: !Ref TableTimeSecret
+      BlockPublicPolicy: true
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !GetAtt ExecutionRole.Arn }
+            Action: secretsmanager:GetSecretValue
+            Resource: "*"
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: tabletime-execution
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+
+  InfrastructureRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: tabletime-infrastructure
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSInfrastructureRoleforExpressGatewayServices
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: tabletime
+
+  # Express Mode needs a container named Main, with one named port.
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Condition: HasImage
+    DependsOn: SecretAccess
+    Properties:
+      Family: tabletime
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "256"
+      Memory: "512"
+      RuntimePlatform:
+        CpuArchitecture: ARM64
+        OperatingSystemFamily: LINUX
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: Main
+          Image: !Sub "${Repository.RepositoryUri}:${ImageTag}"
+          Essential: true
+          Command:
+            - sh
+            - -c
+            - node scripts/migrate.ts && node scripts/seed-if-empty.ts && exec node server.js
+          PortMappings:
+            - {
+                Name: http,
+                ContainerPort: 3000,
+                Protocol: tcp,
+                AppProtocol: http,
+              }
+          Environment:
+            - !If
+              - HasSiteUrl
+              - { Name: SITE_URL, Value: !Ref SiteUrl }
+              - !Ref AWS::NoValue
+          Secrets:
+            - Name: DATABASE_URL
+              ValueFrom: !Sub "${TableTimeSecret}:DATABASE_URL::"
+            - Name: SESSION_SECRET
+              ValueFrom: !Sub "${TableTimeSecret}:SESSION_SECRET::"
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: site
+
+  # One container: the booking and sign-in limits are kept in its memory.
+  # The check reads the home page: /api/health would keep the database awake.
+  Service:
+    Type: AWS::ECS::ExpressGatewayService
+    Condition: HasImage
+    DependsOn: DatabaseInstance
+    Properties:
+      ServiceName: tabletime
+      Cluster: !Ref Cluster
+      InfrastructureRoleArn: !GetAtt InfrastructureRole.Arn
+      TaskDefinitionArn: !Ref TaskDefinition
+      HealthCheckPath: /
+      NetworkConfiguration:
+        Subnets: !Ref SubnetIds
+        SecurityGroups: [!Ref TaskSecurityGroup]
+      ScalingTarget:
+        MinTaskCount: 1
+        MaxTaskCount: 1
+
+Outputs:
+  Endpoint:
+    Condition: HasImage
+    Value: !GetAtt Service.Endpoint
