@@ -6,7 +6,7 @@ The website of Chez Lina, a restaurant, with online booking. The product is desc
 
 Next.js (App Router, TypeScript, Tailwind, shadcn/ui), PostgreSQL with `pg` (one pool, in `lib/db.ts`, read from `DATABASE_URL`), email over SMTP with `nodemailer`, Vitest, Playwright.
 
-## Commands (created with the skeleton)
+## Commands
 
 - `npm run dev`: the site, on port 3000
 - `npm run test`: unit tests (Vitest)
@@ -25,6 +25,5 @@ Next.js (App Router, TypeScript, Tailwind, shadcn/ui), PostgreSQL with `pg` (one
 ## Gotchas
 
 - AWS: Deploy and Destroy are GitHub Actions workflows started by hand (`infra/stack.yml`). Destroy is for the human only.
-- The folder isn't empty: write the skeleton yourself, without `create-next-app`. Prettier is part of it.
 - One time zone, Europe/Paris. A booking has a day (`YYYY-MM-DD`) and a time slot (`20:00`), never an instant: no time conversion. "Today" is computed in that zone. Read PostgreSQL `date` columns as text, never as a `Date` object.
 - Secrets live in `.env`, written by hand: never read it, never write it. `.env.example`, with no secrets, is versioned.
