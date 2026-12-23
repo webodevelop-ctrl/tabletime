@@ -20,6 +20,7 @@ export function LoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password: form.get("password") }),
       });
+      if (response.status >= 500) throw new Error("Server error");
       if (!response.ok) {
         const { error } = await response.json();
         return { email, error: error.message };
@@ -66,7 +67,7 @@ export function LoginForm() {
             required
           />
         </Field>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" size="lg" disabled={pending}>
           {pending ? "Signing in…" : "Sign in"}
         </Button>
       </FieldGroup>

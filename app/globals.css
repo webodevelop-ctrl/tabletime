@@ -54,24 +54,24 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
+  --primary: #1230f5;
+  --primary-foreground: #ffffff;
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.45 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: #1230f5;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --radius: 0rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -125,5 +125,147 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* The site */
+@layer base {
+  /* Keeps link targets and focused controls clear of the fixed bars. Not
+     scroll-padding on html: it also moves the page when a link inside the
+     sticky header takes the focus. */
+  :is(main, footer)
+    :is(a, button, input, select, textarea, summary, [tabindex], [id]) {
+    scroll-margin-block: 3.5rem 6rem;
+  }
+  @media (min-width: 48rem) {
+    :is(main, footer)
+      :is(a, button, input, select, textarea, summary, [tabindex], [id]) {
+      scroll-margin-block: 4.5rem 0;
+    }
+  }
+  body {
+    timeline-scope: --big-name;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  :is(a, button, input, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+  }
+  .on-blue a:focus-visible {
+    outline-color: var(--primary-foreground);
+  }
+  .on-blue ::selection {
+    background: var(--primary-foreground);
+    color: var(--primary);
+  }
+}
+
+@layer components {
+  .display {
+    font-weight: 800;
+    font-stretch: 125%;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  /* Fills the width between the gutters: two lines on a phone, one from 640px. */
+  .big-name {
+    font-size: calc((100vw - 2.5rem) / 2.75);
+    line-height: 0.82;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    view-timeline: --big-name;
+    view-timeline-inset: 3.5rem 0;
+  }
+  @media (min-width: 48rem) {
+    .big-name {
+      view-timeline-inset: 4.5rem 0;
+    }
+  }
+  @media (min-width: 40rem) {
+    .big-name {
+      font-size: calc((100vw - 4rem) / 5.2);
+    }
+  }
+  @media (min-width: 64rem) {
+    .big-name {
+      font-size: calc((100vw - 6rem) / 5.2);
+    }
+  }
+}
+
+/* The small name shows once the big one has left. It only fades, so it also runs with reduced motion. */
+@supports (animation-timeline: view()) {
+  .small-name {
+    animation: appear linear both;
+    animation-timeline: --big-name;
+    animation-range: exit 55% exit 100%;
+  }
+}
+
+/* Reveals run on scroll, in CSS only: without support, everything is simply visible. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @supports (animation-timeline: view()) {
+    .uncover {
+      animation: uncover linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    .uncover img {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 60%;
+    }
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0 entry 9rem;
+    }
+  }
+}
+
+@keyframes uncover {
+  from {
+    clip-path: inset(22% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes settle {
+  from {
+    scale: 1.1;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    translate: 0 1.75rem;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+  to {
+    visibility: visible;
+    opacity: 1;
   }
 }

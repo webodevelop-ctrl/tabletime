@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T04:23:00Z",
+  "title": "Design System: Chez Lina",
+  "extensions": {
+    "colorMeta": {
+      "electric-blue": {
+        "role": "primary",
+        "displayName": "Electric Blue",
+        "canonical": "#1230f5",
+        "tonalRamp": [
+          "oklch(0.15 0.09 265)",
+          "oklch(0.27 0.17 265)",
+          "oklch(0.38 0.23 265)",
+          "oklch(0.5 0.27 265)",
+          "oklch(0.61 0.21 265)",
+          "oklch(0.73 0.14 265)",
+          "oklch(0.84 0.08 265)",
+          "oklch(0.95 0.025 265)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.38 0 0)",
+          "oklch(0.5 0 0)",
+          "oklch(0.61 0 0)",
+          "oklch(0.73 0 0)",
+          "oklch(0.84 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "on-blue": {
+        "role": "neutral",
+        "displayName": "On Blue",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.38 0 0)",
+          "oklch(0.5 0 0)",
+          "oklch(0.61 0 0)",
+          "oklch(0.73 0 0)",
+          "oklch(0.84 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(0.145 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.38 0 0)",
+          "oklch(0.5 0 0)",
+          "oklch(0.61 0 0)",
+          "oklch(0.73 0 0)",
+          "oklch(0.84 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "quiet-ink": {
+        "role": "neutral",
+        "displayName": "Quiet Ink",
+        "canonical": "oklch(0.45 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.38 0 0)",
+          "oklch(0.5 0 0)",
+          "oklch(0.61 0 0)",
+          "oklch(0.73 0 0)",
+          "oklch(0.84 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "pale-gray": {
+        "role": "neutral",
+        "displayName": "Pale Gray",
+        "canonical": "oklch(0.97 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.38 0 0)",
+          "oklch(0.5 0 0)",
+          "oklch(0.61 0 0)",
+          "oklch(0.73 0 0)",
+          "oklch(0.84 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(0.922 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.38 0 0)",
+          "oklch(0.5 0 0)",
+          "oklch(0.61 0 0)",
+          "oklch(0.73 0 0)",
+          "oklch(0.84 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "error-red": {
+        "role": "error",
+        "displayName": "Error Red",
+        "canonical": "oklch(0.577 0.245 27.325)",
+        "tonalRamp": [
+          "oklch(0.15 0.05 27.325)",
+          "oklch(0.27 0.1 27.325)",
+          "oklch(0.38 0.15 27.325)",
+          "oklch(0.5 0.2 27.325)",
+          "oklch(0.61 0.23 27.325)",
+          "oklch(0.73 0.15 27.325)",
+          "oklch(0.84 0.08 27.325)",
+          "oklch(0.95 0.025 27.325)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The restaurant's name only, sized to fill the width between the gutters."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "One-word section title: Menu."
+      },
+      "display-closing": {
+        "displayName": "Display, closing",
+        "purpose": "The blue field's title, at most 14ch wide."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Full-sentence headings."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "Menu groups; 1.875rem below 768px."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Booking times, address and phone number on the blue field; 1.5rem below 768px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dish names and prices; 1.25rem below 768px."
+      },
+      "body-large": {
+        "displayName": "Body, large",
+        "purpose": "Introductory text; 1.125rem below 768px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Supporting text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Navigation and the line under the wordmark."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "book-link-hover",
+        "value": "color, background-color 200ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Booking button hover."
+      },
+      {
+        "name": "uncover",
+        "value": "clip-path inset(22% 0 0 0) to inset(0); linear; view() entry 0% to entry 60%",
+        "purpose": "Photos uncover from the top edge. Only without a reduced-motion request."
+      },
+      {
+        "name": "settle",
+        "value": "scale 1.1 to 1; linear; view() entry 0% to cover 60%",
+        "purpose": "The image inside a photo settles as it uncovers. Only without a reduced-motion request."
+      },
+      {
+        "name": "rise",
+        "value": "translate 0 1.75rem to 0 0; linear; view() entry 0 to entry 9rem",
+        "purpose": "Dishes rise into place, always opaque. Only without a reduced-motion request."
+      },
+      {
+        "name": "appear",
+        "value": "visibility hidden, opacity 0 to visible, 1; linear; --big-name exit 55% to exit 100%",
+        "purpose": "The small name fades into the header once the big one has left. Also runs with reduced motion."
+      },
+      {
+        "name": "smooth-scroll",
+        "value": "scroll-behavior: smooth",
+        "purpose": "In-page links. Only without a reduced-motion request."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Book a table",
+      "kind": "button",
+      "refersTo": "book-link",
+      "description": "The booking action on white: sticky header and, larger, the phone's bottom bar.",
+      "html": "<a class=\"ds-book\" href=\"#\">Book a table</a>",
+      "css": ".ds-book { display: inline-flex; align-items: center; justify-content: center; height: 3rem; padding: 0 1.5rem; font-family: var(--font-sans), sans-serif; font-size: 1rem; font-weight: 700; white-space: nowrap; text-decoration: none; background: var(--primary); color: var(--primary-foreground); transition: color 200ms cubic-bezier(0.4, 0, 0.2, 1), background-color 200ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-book:hover, .ds-book:active { background: var(--foreground); } .ds-book:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }"
+    },
+    {
+      "name": "Book a table, on blue",
+      "kind": "button",
+      "refersTo": "book-link-inverted",
+      "description": "The booking action on the closing field, from 768px.",
+      "html": "<div class=\"ds-blue\"><a class=\"ds-book-inverted\" href=\"#\">Book a table</a></div>",
+      "css": ".ds-blue { background: var(--primary); padding: 2rem; } .ds-book-inverted { display: inline-flex; align-items: center; justify-content: center; height: 4rem; padding: 0 2.5rem; font-family: var(--font-sans), sans-serif; font-size: 1.25rem; font-weight: 700; white-space: nowrap; text-decoration: none; background: var(--background); color: var(--primary); transition: color 200ms cubic-bezier(0.4, 0, 0.2, 1), background-color 200ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-book-inverted:hover, .ds-book-inverted:active { background: var(--foreground); color: var(--background); } .ds-book-inverted:focus-visible { outline: 3px solid var(--primary-foreground); outline-offset: 3px; }"
+    },
+    {
+      "name": "Phone booking bar",
+      "kind": "custom",
+      "refersTo": "call-button",
+      "description": "Fixed to the bottom of the screen below 768px: booking and calling. Shown in place here.",
+      "html": "<div class=\"ds-bar\"><a class=\"ds-bar-book\" href=\"#\">Book a table</a><a class=\"ds-bar-call\" href=\"#\" aria-label=\"Call 01 99 00 12 34\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"/></svg></a></div>",
+      "css": ".ds-bar { display: flex; gap: 0.5rem; padding: 0.75rem; background: var(--background); } .ds-bar-book { display: inline-flex; flex: 1; align-items: center; justify-content: center; height: 3.25rem; padding: 0 1.5rem; font-family: var(--font-sans), sans-serif; font-size: 1.125rem; font-weight: 700; white-space: nowrap; text-decoration: none; background: var(--primary); color: var(--primary-foreground); transition: color 200ms cubic-bezier(0.4, 0, 0.2, 1), background-color 200ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-bar-book:hover, .ds-bar-book:active { background: var(--foreground); } .ds-bar-call { display: inline-flex; align-items: center; justify-content: center; width: 3.25rem; height: 3.25rem; background: var(--foreground); color: var(--background); } .ds-bar-book:focus-visible, .ds-bar-call:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Plain text links in the sticky header.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a class=\"ds-nav-link\" href=\"#\">Menu</a><a class=\"ds-nav-link\" href=\"#\">Hours and address</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 2rem; background: var(--background); } .ds-nav-link { display: inline-flex; align-items: center; height: 2.75rem; font-family: var(--font-sans), sans-serif; font-size: 1rem; font-weight: 600; color: var(--foreground); text-decoration: none; text-underline-offset: 0.3em; } .ds-nav-link:hover, .ds-nav-link:active { color: var(--primary); text-decoration: underline; } .ds-nav-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }"
+    },
+    {
+      "name": "Dish List",
+      "kind": "custom",
+      "description": "Menu lines: name and bare price on one baseline, description below.",
+      "html": "<ul class=\"ds-dishes\" role=\"list\"><li class=\"ds-dish\"><span class=\"ds-dish-name\">Onion soup</span><span class=\"ds-dish-name\"><span class=\"ds-sr\">€</span>11</span><span class=\"ds-dish-text\">Beef broth, toasted bread, melted Comté</span></li><li class=\"ds-dish\"><span class=\"ds-dish-name\">Leeks vinaigrette</span><span class=\"ds-dish-name\"><span class=\"ds-sr\">€</span>10</span><span class=\"ds-dish-text\">Mustard dressing, chopped egg, hazelnuts</span></li></ul>",
+      "css": ".ds-dishes { display: grid; row-gap: 2.25rem; margin: 0; padding: 0; list-style: none; font-family: var(--font-sans), sans-serif; } .ds-dish { display: grid; grid-template-columns: 1fr auto; column-gap: 1.5rem; align-items: baseline; } .ds-dish-name { font-size: 1.5rem; line-height: 2rem; font-weight: 700; color: var(--foreground); } .ds-dish-text { grid-column: span 2; margin-top: 0.25rem; font-size: 1.125rem; line-height: 1.75rem; color: var(--muted-foreground); text-wrap: pretty; } .ds-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }"
+    },
+    {
+      "name": "Closing Field",
+      "kind": "custom",
+      "refersTo": "closing-field",
+      "description": "The solid blue section that ends the page with hours, address and phone.",
+      "html": "<section class=\"ds-field\"><h2 class=\"ds-field-title\">Open Tuesday to Saturday</h2><h3 class=\"ds-field-label\">Address</h3><p class=\"ds-field-fact\">12 rue de l’Exemple<br>75000 Paris</p><a class=\"ds-field-phone\" href=\"#\">01 99 00 12 34</a></section>",
+      "css": ".ds-field { padding: 3rem; background: var(--primary); color: var(--primary-foreground); font-family: var(--font-sans), sans-serif; } .ds-field-title { max-width: 14ch; margin: 0 0 3rem; font-size: clamp(2.5rem, 7.4vw, 8rem); font-weight: 800; font-stretch: 125%; line-height: 1; letter-spacing: -0.03em; text-wrap: balance; } .ds-field-label { margin: 0; font-size: 1.125rem; line-height: 1.75rem; font-weight: 700; } .ds-field-fact { margin: 0.75rem 0 0; font-size: 2.25rem; line-height: 2.5rem; font-weight: 700; } .ds-field-phone { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 1rem; font-size: 2.25rem; line-height: 2.5rem; font-weight: 700; color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; } .ds-field-phone:hover, .ds-field-phone:active { text-decoration-thickness: 4px; } .ds-field-phone:focus-visible { outline: 3px solid var(--primary-foreground); outline-offset: 3px; }"
+    },
+    {
+      "name": "Staff Button",
+      "kind": "button",
+      "refersTo": "staff-button",
+      "description": "Stock shadcn/ui button. Staff pages only.",
+      "html": "<button class=\"ds-staff-button\" type=\"button\">Sign in</button>",
+      "css": ".ds-staff-button { display: inline-flex; align-items: center; justify-content: center; height: 2rem; padding: 0 0.625rem; border: 1px solid transparent; border-radius: var(--radius); background: var(--primary); background-clip: padding-box; color: var(--primary-foreground); font-family: var(--font-sans), sans-serif; font-size: 0.875rem; font-weight: 500; white-space: nowrap; outline: none; transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-staff-button:hover { background: color-mix(in oklab, var(--primary) 80%, transparent); } .ds-staff-button:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); } .ds-staff-button:active { translate: 0 1px; } .ds-staff-button:disabled { opacity: 0.5; pointer-events: none; }"
+    },
+    {
+      "name": "Staff Input",
+      "kind": "input",
+      "refersTo": "staff-input",
+      "description": "Stock shadcn/ui input. Staff pages only.",
+      "html": "<input class=\"ds-staff-input\" type=\"email\" aria-label=\"Email\">",
+      "css": ".ds-staff-input { box-sizing: border-box; width: 100%; min-width: 0; height: 2rem; padding: 0.25rem 0.625rem; border: 1px solid var(--input); border-radius: var(--radius); background: transparent; color: var(--foreground); font-family: var(--font-sans), sans-serif; font-size: 0.875rem; outline: none; } .ds-staff-input:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); } .ds-staff-input[aria-invalid=\"true\"] { border-color: var(--destructive); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent); } .ds-staff-input:disabled { opacity: 0.5; cursor: not-allowed; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Name on the Wall",
+    "overview": "The restaurant's name is the architecture. \"Chez Lina\" is set as wide as the screen, in one electric blue, on pure white. Everything after it is quieter: near-black text, wide white space, and photographs that carry all the warmth. The page ends on a solid field of the same blue.\n\nThe system is flat, square and unframed. Photos run off the page edge, lists are separated by space, and the only solid shapes are the booking action, the call button and the closing blue field. It rejects retro styling, frames, gradients and glass, and the usual white type over a darkened hero photo: type and photos never overlap.\n\nThis system describes the public site, built first on the home page. The staff pages (`/login`, `/dashboard`) are stock shadcn/ui components that share only the color tokens and the typeface. They keep their own rounded corners and compact sizes, and they are not a model for public pages.",
+    "keyCharacteristics": [
+      "One typeface, Mona Sans, in two widths: expanded for display, normal for everything else.",
+      "One accent, electric blue, for the name, the booking action and the closing field.",
+      "Square corners, no borders, no cards and no shadows on public pages.",
+      "Full-color photos that touch at least one edge of the page.",
+      "Booking always within reach: in the sticky header from 768px, in a fixed bottom bar below."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Electric Blue is the only accent on a public page. At rest on white it marks the restaurant's name or the booking action, never a heading, a price or a decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The White on Blue Rule",
+        "body": "On the blue field, all text is full white, with no tint or reduced opacity. Ink on blue is only 2.6:1, so it is never used for text there.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Widths Rule",
+        "body": "Expanded width belongs to the name and to headings in the display style. Dish names, times, buttons and text stay at normal width.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Digits Rule",
+        "body": "Prices and times use Mona Sans's default digits. Don't apply `tabular-nums`: the tabular digits have slashed zeros. Prices align through the right-hand column instead.",
+        "section": "typography"
+      },
+      {
+        "name": "The Off the Edge Rule",
+        "body": "Every photo touches at least one side of the page. In a text split, it runs through the gutter on its outer side; the text keeps the gutter.",
+        "section": "layout"
+      },
+      {
+        "name": "The Always Bookable Rule",
+        "body": "\"Book a table\" stays visible at every scroll position: in the sticky header from 768px, in the bottom bar below it.",
+        "section": "layout"
+      },
+      {
+        "name": "The Never Hidden Rule",
+        "body": "Reveals move content but never fade it in: text stays opaque throughout. The opening screen has no entrance animation.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep Electric Blue (#1230f5) for the name, the booking action, interaction states and the closing field.",
+      "Do set the name and display headings in Mona Sans at weight 800 and 125% width.",
+      "Do run every photo off at least one side of the page, with square corners.",
+      "Do separate sections with white space: 7rem on a phone, 12rem from 768px.",
+      "Do keep links and buttons on public pages at least 2.75rem (44px) high.",
+      "Do keep \"Book a table\" visible at every scroll position.",
+      "Do keep content visible without animation support, and stop reveals when reduced motion is requested."
+    ],
+    "donts": [
+      "Don't add retro styling, frames, gradients or glass effects.",
+      "Don't place text on a photo or darken a photo to carry text.",
+      "Don't put borders, cards, shadows or rounded corners on public pages.",
+      "Don't add a second accent color; warmth comes from the photos.",
+      "Don't use `tabular-nums` for prices or times: its zeros are slashed.",
+      "Don't present the stock photos as Chez Lina's own rooms, staff or dishes, in captions or alt text.",
+      "Don't copy the staff pages' compact, rounded shadcn components onto public pages without adapting them to the square, larger public style."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "ff024abfe24545f42718da66b3ee8e35fa72a9cd45f4c23c707cefc15b1523d1"
+  }
+}

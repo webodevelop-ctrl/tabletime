@@ -57,9 +57,13 @@ There is one restaurant, and the site, emails and staff area are in English only
 ### Home page
 
 - Shows the restaurant name, a short introduction, the menu, hours, address, phone and a clear "Book a table" action that leads to `/book`.
-- The menu is fixed content in the code: sections, dishes, descriptions and prices in euros. The dishes are still to be written.
+- The menu is fixed content in the code: sections, dishes, descriptions and prices in euros. It lives in `lib/menu.ts`, with invented dishes for now.
 - The hours list the bookable times above.
-- The phone number is a tap-to-call link.
+- The phone number is a tap-to-call link, and the address opens a map.
+- The first screen says whether the restaurant is open today, in Paris time, from the weekly opening days. It can't know about holidays until closed dates exist (section 11).
+- The introduction names three dishes from the menu. The menu invites guests to ask about allergens and vegetarian dishes.
+- The end of the page links to the staff sign-in.
+- A page that doesn't exist shows the phone number and a link to the home page.
 - It must look good and work fully on a phone, from 360 px wide **(assumed)**.
 - Photos and visual direction are decided in the separate design step.
 
@@ -237,9 +241,10 @@ Errors return JSON with a stable code and a readable message: 400 for invalid in
 1. **Holidays:** closing dates was not selected, so guests can book any Tuesday to Saturday, including 25 December. The only workaround, setting seats to 0, closes that weekday every week. Recommendation: add a simple list of closed dates.
 2. **Past slots today:** under rule 6, a guest can book today's 12:00 slot at 15:00. Recommendation: hide slots whose time has passed, if this was not intended.
 3. **Groups above a slot's capacity:** a group of 12 calls, but a slot has 10 seats. Staff must split the group across slots or raise that weekday's seats.
-4. **Menu:** dishes and prices are needed before the home page is finished.
+4. **Menu:** the dishes and prices in `lib/menu.ts` are invented. Confirm or replace them before the site goes public, and say which dishes are vegetarian and which allergens they contain.
 5. **AWS:** services, region, domain and production email provider are chosen at the deployment step.
 6. **Request limits:** there are none for now, so sign-in is open to password guessing and booking to spam. Revisit before the site goes public on AWS.
+7. **Legal notice and privacy page:** neither exists. They need the owner's details (publisher, host, contact) and approved text. Add their links beside "Staff sign-in" at the end of the home page.
 
 ## 12. Build order
 

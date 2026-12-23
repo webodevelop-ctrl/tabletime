@@ -29,7 +29,8 @@ export function SignOutButton() {
   return (
     <>
       <Button
-        variant="outline"
+        variant="ghost"
+        className="px-0"
         onClick={signOut}
         disabled={status === "pending"}
       >

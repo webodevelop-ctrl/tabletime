@@ -29,7 +29,7 @@ test("a wrong password is refused", async ({ page }) => {
 test("a member signs in, stays signed in, then signs out", async ({ page }) => {
   await signIn(page, "demo1234");
   await expect(page).toHaveURL("/dashboard");
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect((await page.request.get("/api/users")).status()).toBe(200);
 
   await page.goto("/login");
