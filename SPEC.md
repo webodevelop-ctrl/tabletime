@@ -26,7 +26,6 @@ There is one restaurant, and the site, emails and staff area are in English only
 - Editing the menu or opening hours from the staff area
 - Guest accounts, waiting list, reminder emails, changing a booking (guests cancel and book again)
 - Removing a teammate or assigning roles
-- Request limits (rate limiting), for now
 
 ## 3. Restaurant facts
 
@@ -95,7 +94,8 @@ If the slot fills while the guest is typing, the page says so, refreshes the slo
 6. **The day counts, not the hour:** there is no hourly cutoff. A slot today stays bookable even after its time has passed.
 7. **Closed days:** Sunday and Monday have no slots.
 8. **No overbooking:** checking seats and saving the booking happen in one database transaction that locks that date and slot. Two simultaneous requests can never exceed capacity.
-9. The server enforces every rule, whatever the page shows.
+9. **Online limits:** an email address can have at most 3 upcoming bookings (status Booked, from today on, phone bookings included), and one IP address can make 10 bookings per hour. Refused bookings don't count. Staff phone bookings have no such limits.
+10. The server enforces every rule, whatever the page shows.
 
 ### Statuses
 
@@ -117,6 +117,7 @@ Every staff page and staff API route requires sign-in. Visitors who are not sign
 
 - Each member has their own email and password.
 - From `/dashboard`, any signed-in member can add a teammate by entering a name, an email and an initial password **(assumed)**. All members have the same rights.
+- After 10 failed sign-ins from one IP address, or 20 for one email, within 15 minutes, further attempts are refused until the oldest failures are more than 15 minutes old **(assumed)**.
 - Members can change their own password **(assumed)**, by giving the current one. Passwords have 8 to 128 characters **(assumed)**.
 - Locally, `npm run seed` creates a demo account. In production, a separate command-line script creates the first account and can reset a forgotten password **(assumed)**.
 
@@ -210,7 +211,7 @@ On the first of those days, 12:30 is full and 20:00 has 6 seats booked. The seed
 | `GET /api/reservations/token/:token` | Private link | Show the reservation |
 | `POST /api/reservations/token/:token/cancel` | Private link | Cancel it |
 
-Errors return JSON with a stable code and a readable message: 400 for invalid input, 401 when not signed in, 403 when a change comes from another site, 404 when not found, and 409 when a slot is full, a status change is not allowed or a teammate's email is already used. The shape is `{ "error": { "code", "message" } }`.
+Errors return JSON with a stable code and a readable message: 400 for invalid input, 401 when not signed in, 403 when a change comes from another site, 404 when not found, 409 when a slot is full, a status change is not allowed or a teammate's email is already used, and 429 when a booking or sign-in limit is reached. The shape is `{ "error": { "code", "message" } }`.
 
 ## 9. Quality, security and privacy
 
@@ -245,7 +246,7 @@ Errors return JSON with a stable code and a readable message: 400 for invalid in
 3. **Groups above a slot's capacity:** a group of 12 calls, but a slot has 10 seats. Staff must split the group across slots or raise that weekday's seats.
 4. **Menu:** the dishes and prices in `lib/menu.ts` are invented. Confirm or replace them before the site goes public, and say which dishes are vegetarian and which allergens they contain.
 5. **AWS:** services, region, domain and production email provider are chosen at the deployment step.
-6. **Request limits:** there are none for now, so sign-in is open to password guessing and booking to spam. Revisit before the site goes public on AWS.
+6. **Request limits:** the counts per IP address and for failed sign-ins are kept in the app's memory, so a restart clears them and several instances don't share them. They use the last address in `X-Forwarded-For`, so on AWS the app must only be reachable through one proxy that adds the visitor's address: reached directly, a visitor can forge it; behind two proxies, all visitors may count as one. Check this when hosting is chosen.
 7. **Legal notice and privacy page:** neither exists. They need the owner's details (publisher, host, contact) and approved text. Add their links beside "Staff sign-in" at the end of the home page.
 
 ## 12. Build order
