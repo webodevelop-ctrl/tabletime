@@ -9,6 +9,14 @@
       "Bash(killall *)"
     ]
   },
+  "extraKnownMarketplaces": {
+    "my-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "webodevelop-ctrl/my-toolkit"
+      }
+    }
+  },
   "enabledPlugins": {
     "my-toolkit@my-plugins": true,
     "typescript-lsp@claude-plugins-official": true
