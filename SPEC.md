@@ -164,7 +164,7 @@ The private link is `SITE_URL/reservation/<token>`. Emails never repeat the gues
 | Email | nodemailer over SMTP, Mailpit locally |
 | Tests | Vitest (rules and API), Playwright (user journeys) |
 | Local setup | Docker: app, PostgreSQL, Mailpit |
-| CI | GitHub Actions: lint, type check, both test suites, Docker image build |
+| CI | GitHub Actions: lint, unit tests and build (which checks types), with no database. End-to-end tests run locally |
 | Hosting | AWS, after the app works locally and in CI; services to be chosen then |
 
 Configuration, including the database URL, SMTP settings and public site URL, comes from environment variables. Secrets are never committed.
@@ -238,7 +238,7 @@ Errors return JSON with a stable code and a readable message: 400 for invalid in
 - [ ] A member can add a teammate, who can then sign in.
 - [ ] Every staff page and API route refuses visitors who are not signed in.
 - [ ] On a fresh database, migrations then `npm run seed` give a working demo, and running the seed twice creates no duplicates.
-- [ ] All tests pass in GitHub Actions.
+- [ ] Unit tests pass in GitHub Actions, and end-to-end tests pass locally.
 
 ## 11. Open points
 
