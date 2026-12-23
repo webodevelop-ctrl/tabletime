@@ -1,0 +1,244 @@
+# TableTime: website and online booking for Chez Lina
+
+Status: draft for review, 2026-12-23
+
+Items marked **(assumed)** were not covered in the interview. They are proposed defaults; change any that are wrong.
+
+## 1. Purpose
+
+TableTime is the website of Chez Lina, a fictional French bistro in Paris. Guests read the menu and book a table online. Staff follow and manage each day's service in a private area.
+
+There is one restaurant, and the site, emails and staff area are in English only.
+
+## 2. Scope
+
+**In the first version**
+
+- A home page with menu, hours, address and phone
+- Online booking with instant confirmation, an email and a cancel link
+- A staff area: day view, cancel, phone bookings, Arrived / No-show, seats per slot, teammates
+
+**Not in the first version**
+
+- Floor plan or table assignment
+- Closing individual dates (see section 11)
+- Online payment, takeaway, gift cards, events
+- Editing the menu or opening hours from the staff area
+- Guest accounts, waiting list, reminder emails, changing a booking (guests cancel and book again)
+- Removing a teammate or assigning roles
+- Request limits (rate limiting), for now
+
+## 3. Restaurant facts
+
+| | |
+|---|---|
+| Name | Chez Lina |
+| Address | 12 rue de l'Exemple, 75000 Paris (fictional) |
+| Phone | 01 99 00 12 34 (fictional) |
+| Open | Tuesday to Saturday |
+| Closed | Sunday and Monday |
+| Lunch slots | 12:00, 12:30, 13:00, 13:30 |
+| Dinner slots | 19:30, 20:00, 20:30, 21:00 |
+| Time zone | Europe/Paris, for every date calculation |
+
+## 4. Public site
+
+### Pages
+
+| Page | Access | Purpose |
+|---|---|---|
+| `/` | Public | Home page |
+| `/book` | Public | Booking flow and on-screen confirmation |
+| `/reservation/[token]` | Private link | View and cancel a reservation |
+| `/login` | Public | Staff sign-in |
+| `/dashboard` | Staff | Day view, phone bookings, teammates, own password |
+| `/dashboard/slots` | Staff | Seats per slot |
+
+### Home page
+
+- Shows the restaurant name, a short introduction, the menu, hours, address, phone and a clear "Book a table" action that leads to `/book`.
+- The menu is fixed content in the code: sections, dishes, descriptions and prices in euros. The dishes are still to be written.
+- The hours list the bookable times above.
+- The phone number is a tap-to-call link.
+- It must look good and work fully on a phone, from 360 px wide **(assumed)**.
+- Photos and visual direction are decided in the separate design step.
+
+### Booking flow (`/book`)
+
+1. The guest chooses a party size (1 to 8) and a date.
+2. The page shows that day's slots. Slots without enough seats for the party are visible but disabled.
+3. The guest chooses a slot and enters name, email and phone, all required **(assumed)**.
+4. On success, the page shows the booking details and a reference, and an email is sent.
+
+For more than 8 guests, the page asks the guest to call and shows the phone number.
+
+If the slot fills while the guest is typing, the page says so, refreshes the slots and keeps what they entered.
+
+### Cancelling (`/reservation/[token]`)
+
+- The email contains a private cancel link. It opens a page showing the booking and a "Cancel booking" button.
+- Opening the link alone never cancels, because email scanners open links automatically.
+- A guest can cancel through the end of the booking day, unless they are already marked Arrived or No-show **(assumed)**.
+- Cancelling frees the seats immediately. Opening the link again shows that the booking is cancelled.
+
+## 5. Booking rules
+
+1. **Capacity:** each combination of weekday and slot has a number of seats, 10 by default.
+2. **Arrival slot only:** a booking uses seats only in its own slot. A 19:30 booking does not affect 20:00.
+3. **Remaining seats** = capacity minus the guests in all bookings for that date and slot that are not cancelled. No-shows still count **(assumed)**. The result is never shown below 0.
+4. **Party size:** 1 to 8 online.
+5. **Dates:** today through today + 60 days, inclusive. Past days are refused.
+6. **The day counts, not the hour:** there is no hourly cutoff. A slot today stays bookable even after its time has passed.
+7. **Closed days:** Sunday and Monday have no slots.
+8. **No overbooking:** checking seats and saving the booking happen in one database transaction that locks that date and slot. Two simultaneous requests can never exceed capacity.
+9. The server enforces every rule, whatever the page shows.
+
+### Statuses
+
+| From | To | By |
+|---|---|---|
+| Booked | Cancelled | Guest or staff |
+| Booked | Arrived or No-show | Staff |
+| Arrived or No-show | Booked, Arrived or No-show, to fix a mistake **(assumed)** | Staff |
+
+Cancelled is final.
+
+## 6. Staff area
+
+Every staff page and staff API route requires sign-in. Visitors who are not signed in are sent from `/dashboard` pages to `/login`.
+
+### Accounts
+
+- Each member has their own email and password.
+- From `/dashboard`, any signed-in member can add a teammate by entering a name, an email and an initial password **(assumed)**. All members have the same rights.
+- Members can change their own password **(assumed)**.
+- Locally, `npm run seed` creates a demo account. In production, a separate command-line script creates the first account and can reset a forgotten password **(assumed)**.
+
+### Day view (`/dashboard`)
+
+- Opens on today, with navigation to other dates.
+- Lists bookings by slot with name, party size, phone, email, status and source (online or phone), plus seats taken and capacity for each slot.
+- Staff can cancel a booking, after a confirmation prompt, or mark it Arrived or No-show.
+- When staff cancel, the guest is emailed if an address is on file **(assumed)**.
+- New bookings and changes appear without reloading, within 5 seconds **(assumed)**. The page polls the API, which needs no extra infrastructure.
+- If updates stop arriving, the page says so rather than silently showing old data.
+
+### Phone bookings (`/dashboard`)
+
+- Staff enter date, slot, party size, name and phone. Email is optional; if given, the confirmation email is sent **(assumed)**.
+- They count toward the slot's seats and cannot exceed them.
+- Parties above 8 are allowed if the slot has enough seats **(assumed)**. The date rules are the same as online.
+
+### Seats per slot (`/dashboard/slots`)
+
+- A grid of Tuesday to Saturday by the eight slots, each with an editable number of seats.
+- A change applies to every future date on that weekday. Setting 0 closes the slot.
+- Lowering a number below what is already booked keeps those bookings and stops new ones.
+
+## 7. Emails
+
+Sent over SMTP with nodemailer; Mailpit captures them locally.
+
+| Email | Sent when | Contains |
+|---|---|---|
+| Confirmation | A booking is made with an email address | Date, time, party size, reference, address, phone, cancel link |
+| Cancellation | A guest or staff member cancels | Date, time, party size, reference |
+
+Email is sent after the booking is saved. If sending fails, the booking stands, the error is logged and the day view flags the booking so staff can call the guest **(assumed)**.
+
+## 8. Technical design
+
+| Part | Choice |
+|---|---|
+| App | Next.js (App Router), TypeScript |
+| UI | Tailwind, shadcn/ui |
+| API | REST, using Next.js route handlers |
+| Database | PostgreSQL with `pg` and plain SQL migrations, no ORM |
+| Email | nodemailer over SMTP, Mailpit locally |
+| Tests | Vitest (rules and API), Playwright (user journeys) |
+| Local setup | Docker: app, PostgreSQL, Mailpit |
+| CI | GitHub Actions: lint, type check, both test suites, Docker image build |
+| Hosting | AWS, after the app works locally and in CI; services to be chosen then |
+
+Configuration, including the database URL, SMTP settings and public site URL, comes from environment variables. Secrets are never committed.
+
+### Data
+
+There are three tables.
+
+| Table | Main fields |
+|---|---|
+| `users` | id, name, email (unique), password hash, created time |
+| `slots` | id, weekday, slot time, seats; unique on weekday + slot time |
+| `reservations` | id, reference (unique), date, slot id, party size, name, email (nullable), phone, status, source, cancel token hash, email failed flag, created and updated times |
+
+- `users` holds staff only; guests have no accounts.
+- Dates and slot times are stored as local Paris values (`date` and `time`). A reservation's date must fall on its slot's weekday.
+- The first migration creates the 40 `slots` rows with 10 seats each.
+- There is no sessions table: sign-in uses a signed cookie that expires after 12 hours **(assumed)**. As a result, a password change does not sign out other devices before their cookie expires.
+
+### Demo data
+
+`npm run seed` fills the local database with a demo staff account and sample reservations around today's date, covering every status, both sources and one full slot. Running it again resets the demo data without creating duplicates. It refuses to run in production **(assumed)**.
+
+### API
+
+| Method and path | Access | Purpose |
+|---|---|---|
+| `POST /api/auth`, `DELETE /api/auth` | Public / staff | Sign in / sign out |
+| `GET /api/users`, `POST /api/users` | Staff | List / add teammates |
+| `PATCH /api/users/me` | Staff | Change own password |
+| `GET /api/slots`, `PUT /api/slots` | Staff | Read / save seats per slot |
+| `GET /api/availability?date=` | Public | Slots and remaining seats |
+| `POST /api/reservations` | Public / staff | Create a reservation; the `phone` source and its rules require sign-in |
+| `GET /api/reservations?date=` | Staff | Day view |
+| `PATCH /api/reservations/:id` | Staff | Change status |
+| `GET /api/reservations/token/:token` | Private link | Show the reservation |
+| `POST /api/reservations/token/:token/cancel` | Private link | Cancel it |
+
+Errors return JSON with a stable code and a readable message: 400 for invalid input, 401 when not signed in, 404 when not found, and 409 when a slot is full or a status change is not allowed.
+
+## 9. Quality, security and privacy
+
+- Passwords are hashed with a slow, salted algorithm. Sessions use secure, HTTP-only cookies.
+- Cancel tokens are long and random; only their hash is stored.
+- Requests that change data are protected against cross-site forgery.
+- Public pages meet WCAG 2.1 AA, and booking works by keyboard **(assumed)**.
+- Only data needed for the booking is collected. The booking form explains its use, and there are no analytics or advertising trackers **(assumed)**.
+- Guest details are deleted 12 months after the booking date **(assumed)**.
+
+## 10. Done when
+
+- [ ] A guest on a phone-sized screen can read the menu, book, and receive the email in Mailpit.
+- [ ] With 2 seats left, a party of 3 is refused and a party of 2 is accepted.
+- [ ] Simultaneous requests for the last seats never exceed capacity.
+- [ ] A full 19:30 slot leaves 20:00 unaffected.
+- [ ] Yesterday, today + 61 days, Sundays, Mondays and a party of 9 are refused online; today and today + 60 are accepted when they are open days.
+- [ ] Opening the cancel link changes nothing; pressing the button cancels and frees the seats.
+- [ ] A booking stands when the mail server is down, and staff see the warning.
+- [ ] A new online booking appears in an open day view within 5 seconds, without a reload.
+- [ ] Staff can add a phone booking, cancel, and mark Arrived or No-show.
+- [ ] Changing Friday 20:00 to 6 seats affects Fridays at 20:00 only.
+- [ ] A member can add a teammate, who can then sign in.
+- [ ] Every staff page and API route refuses visitors who are not signed in.
+- [ ] On a fresh database, migrations then `npm run seed` give a working demo, and running the seed twice creates no duplicates.
+- [ ] All tests pass in GitHub Actions.
+
+## 11. Open points
+
+1. **Holidays:** closing dates was not selected, so guests can book any Tuesday to Saturday, including 25 December. The only workaround, setting seats to 0, closes that weekday every week. Recommendation: add a simple list of closed dates.
+2. **Past slots today:** under rule 6, a guest can book today's 12:00 slot at 15:00. Recommendation: hide slots whose time has passed, if this was not intended.
+3. **Groups above a slot's capacity:** a group of 12 calls, but a slot has 10 seats. Staff must split the group across slots or raise that weekday's seats.
+4. **Menu:** dishes and prices are needed before the home page is finished.
+5. **AWS:** services, region, domain and production email provider are chosen at the deployment step.
+6. **Request limits:** there are none for now, so sign-in is open to password guessing and booking to spam. Revisit before the site goes public on AWS.
+
+## 12. Build order
+
+1. Project setup, Docker, migrations, seed, CI
+2. Booking rules and public API, with tests
+3. Design step: visual direction and photos
+4. Home page and booking flow, with emails and cancellation
+5. Staff sign-in, day view, phone bookings, seats per slot, teammates
+6. End-to-end tests, accessibility and security checks
+7. AWS deployment

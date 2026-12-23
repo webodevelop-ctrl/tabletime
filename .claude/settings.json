@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Bash(pkill *)",
+      "Bash(killall *)"
+    ]
+  },
+  "enabledPlugins": {
+    "my-toolkit@my-plugins": true,
+    "typescript-lsp@claude-plugins-official": true
+  }
+}
