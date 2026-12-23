@@ -6,8 +6,10 @@ import {
   RESERVATION_COLUMNS,
   type Reservation,
 } from "@/lib/reservations";
+import { requireUserId } from "@/lib/session";
 
 export const GET = apiRoute(async (request) => {
+  requireUserId(request);
   const date = parseDay(request.nextUrl.searchParams.get("date"));
   // The file has no status column, so cancelled bookings are left out.
   const { rows } = await getPool().query<Reservation>(

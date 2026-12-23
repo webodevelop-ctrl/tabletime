@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSessionToken } from "@/lib/session";
 import { GET } from "./route";
 
 const { query } = vi.hoisted(() => ({ query: vi.fn() }));
@@ -15,14 +16,23 @@ const booking = {
   phone: "+33 1 99 00 12 34",
 };
 
-function get(search: string) {
+function get(search: string, { signedIn = true } = {}) {
+  const headers = new Headers();
+  if (signedIn) headers.set("cookie", `session=${createSessionToken(1)}`);
   return GET(
-    new NextRequest(`http://localhost:3000/api/reservations/export${search}`),
+    new NextRequest(`http://localhost:3000/api/reservations/export${search}`, {
+      headers,
+    }),
   );
 }
 
 beforeEach(() => {
   query.mockReset();
+  vi.stubEnv("SESSION_SECRET", "a".repeat(32));
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("GET /api/reservations/export", () => {
@@ -60,11 +70,22 @@ describe("GET /api/reservations/export", () => {
     ["=1+1", "'=1+1"],
     ['=HYPERLINK("x","y")', `"'=HYPERLINK(""x"",""y"")"`],
     ["@SUM(A1)", "'@SUM(A1)"],
+    ["x;=A1;", "x;'=A1;"],
+    ["x; =A1", "x;' =A1"],
+    ['x;"=A1;', `"x;'""=A1;"`],
+    ["x,=A1", `"x,'=A1"`],
+    ["Al; Jean-Luc", "Al; Jean-Luc"],
   ])("writes the name %j safely", async (name, written) => {
     query.mockResolvedValue({ rows: [{ ...booking, name }] });
     expect(await (await get("?date=2026-12-23")).text()).toBe(
       `${HEADER}20:00,2,${written},zoe@example.com,+33 1 99 00 12 34\r\n`,
     );
+  });
+
+  it("refuses visitors who are not signed in", async () => {
+    const response = await get("?date=2026-12-23", { signedIn: false });
+    expect(response.status).toBe(401);
+    expect(query).not.toHaveBeenCalled();
   });
 
   it.each(["", "?date=", "?date=2026-02-30", "?date=today"])(

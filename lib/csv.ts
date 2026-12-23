@@ -1,9 +1,11 @@
 /**
  * Text typed by a guest, made safe for a spreadsheet: it would run a cell that
- * starts with one of these characters as a formula.
+ * starts with one of these characters as a formula. Excel splits the file on
+ * semicolons in some countries, France included, and quotes don't prevent it
+ * in the middle of a cell: the text after a separator counts as a start too.
  */
 export function plainText(value: string): string {
-  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return value.replace(/(^|[;,\t])(?=[\s"]*[=+\-@\t\r])/g, "$1'");
 }
 
 function cell(value: string | number | null): string {
