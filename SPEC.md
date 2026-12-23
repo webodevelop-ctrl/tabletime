@@ -101,17 +101,17 @@ If the slot fills while the guest is typing, the page says so, refreshes the slo
 | Booked | Arrived or No-show | Staff |
 | Arrived or No-show | Booked, Arrived or No-show, to fix a mistake **(assumed)** | Staff |
 
-Cancelled is final.
+Cancelled is final. In the data and the API, the statuses are `booked`, `cancelled`, `arrived` and `no_show`.
 
 ## 6. Staff area
 
-Every staff page and staff API route requires sign-in. Visitors who are not signed in are sent from `/dashboard` pages to `/login`.
+Every staff page and staff API route requires sign-in. Visitors who are not signed in are sent from `/dashboard` pages to `/login`, and signed-in members from `/login` to `/dashboard`.
 
 ### Accounts
 
 - Each member has their own email and password.
 - From `/dashboard`, any signed-in member can add a teammate by entering a name, an email and an initial password **(assumed)**. All members have the same rights.
-- Members can change their own password **(assumed)**.
+- Members can change their own password **(assumed)**, by giving the current one. Passwords have 8 to 128 characters **(assumed)**.
 - Locally, `npm run seed` creates a demo account. In production, a separate command-line script creates the first account and can reset a forgotten password **(assumed)**.
 
 ### Day view (`/dashboard`)
@@ -131,7 +131,7 @@ Every staff page and staff API route requires sign-in. Visitors who are not sign
 
 ### Seats per slot (`/dashboard/slots`)
 
-- A grid of Tuesday to Saturday by the eight slots, each with an editable number of seats.
+- A grid of Tuesday to Saturday by the eight slots, each with an editable number of seats, from 0 to 500 **(assumed)**.
 - A change applies to every future date on that weekday. Setting 0 closes the slot.
 - Lowering a number below what is already booked keeps those bookings and stops new ones.
 
@@ -174,12 +174,20 @@ There are three tables.
 
 - `users` holds staff only; guests have no accounts.
 - Dates and slot times are stored as local Paris values (`date` and `time`). A reservation's date must fall on its slot's weekday.
-- The first migration creates the 40 `slots` rows with 10 seats each.
+- A migration creates the 40 `slots` rows with 10 seats each.
+- A weekday is a number from 1 (Monday) to 7 (Sunday).
+- A reference is 6 random letters and digits, without the look-alikes 0, O, 1 and I **(assumed)**.
 - There is no sessions table: sign-in uses a signed cookie that expires after 12 hours **(assumed)**. As a result, a password change does not sign out other devices before their cookie expires.
 
 ### Demo data
 
-`npm run seed` fills the local database with a demo staff account and sample reservations around today's date, covering every status, both sources and one full slot. Running it again resets the demo data without creating duplicates. It refuses to run in production **(assumed)**.
+`npm run seed` resets the local database to the demo data. Each run:
+
+- creates the demo staff account if it is missing, and otherwise leaves it as it is;
+- puts every slot back to 10 seats;
+- deletes every booking, then creates 10 over the next two open days, today included, covering every status and both sources.
+
+On the first of those days, 12:30 is full and 20:00 has 6 seats booked. The seed refuses to run in production, or on a database that isn't on the same computer or Docker network **(assumed)**.
 
 ### API
 
@@ -188,15 +196,15 @@ There are three tables.
 | `POST /api/auth`, `DELETE /api/auth` | Public / staff | Sign in / sign out |
 | `GET /api/users`, `POST /api/users` | Staff | List / add teammates |
 | `PATCH /api/users/me` | Staff | Change own password |
-| `GET /api/slots`, `PUT /api/slots` | Staff | Read / save seats per slot |
+| `GET /api/slots`, `PUT /api/slots` | Staff | Read / save seats per slot; saving changes only the slots sent, all or none |
 | `GET /api/availability?date=` | Public | Slots and remaining seats |
-| `POST /api/reservations` | Public / staff | Create a reservation; the `phone` source and its rules require sign-in |
+| `POST /api/reservations` | Public / staff | Create a reservation from a `date` and a `time` (`20:00`); the `phone` source and its rules require sign-in |
 | `GET /api/reservations?date=` | Staff | Day view |
 | `PATCH /api/reservations/:id` | Staff | Change status |
 | `GET /api/reservations/token/:token` | Private link | Show the reservation |
 | `POST /api/reservations/token/:token/cancel` | Private link | Cancel it |
 
-Errors return JSON with a stable code and a readable message: 400 for invalid input, 401 when not signed in, 404 when not found, and 409 when a slot is full or a status change is not allowed.
+Errors return JSON with a stable code and a readable message: 400 for invalid input, 401 when not signed in, 403 when a change comes from another site, 404 when not found, and 409 when a slot is full, a status change is not allowed or a teammate's email is already used. The shape is `{ "error": { "code", "message" } }`.
 
 ## 9. Quality, security and privacy
 
