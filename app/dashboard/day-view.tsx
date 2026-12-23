@@ -1,12 +1,12 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SlotCard } from "@/components/SlotCard";
 import { gutter } from "@/components/staff-header";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { addDays, isDay } from "@/lib/dates";
 import {
@@ -127,6 +127,19 @@ export function DayView({ date, today }: { date: string; today: string }) {
           <Plus aria-hidden />
           Add a phone booking
         </Button>
+        {open && (
+          <a
+            href={`/api/reservations/export?date=${date}`}
+            download
+            className={buttonVariants({
+              variant: "secondary",
+              className: "justify-self-start",
+            })}
+          >
+            <Download aria-hidden />
+            Export CSV
+          </a>
+        )}
       </div>
 
       <div className="min-w-0">

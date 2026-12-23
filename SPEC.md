@@ -217,6 +217,7 @@ One CloudFormation stack, `infra/stack.yml`, managed by two GitHub Actions workf
 | `GET /api/availability?date=` | Public | The day's slots, each with its `time` and `remaining` seats. Same dates as a booking; an empty list on closed days |
 | `POST /api/reservations` | Public / staff | Create a reservation from a `date` and a `time` (`20:00`); the `phone` source and its rules require sign-in |
 | `GET /api/reservations?date=` | Staff | Day view |
+| `GET /api/reservations/export?date=` | Staff | The day's bookings as a CSV file, from "Export CSV" on the day view: time, party size, name, email, phone. Cancelled bookings are left out |
 | `PATCH /api/reservations/:id` | Staff | Change status |
 | `GET /api/reservations/token/:token` | Private link | Show the reservation |
 | `POST /api/reservations/token/:token/cancel` | Private link | Cancel it |
