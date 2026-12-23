@@ -1,5 +1,6 @@
-import { apiRoute, invalidInput, readBody } from "@/lib/api";
-import { getPool } from "@/lib/db";
+import { ApiError, apiRoute, invalidInput, readBody } from "@/lib/api";
+import { remainingSeats } from "@/lib/booking-rule";
+import { getPool, withTransaction } from "@/lib/db";
 import {
   createReference,
   parseDay,
@@ -24,43 +25,64 @@ export const GET = apiRoute(async (request) => {
   return Response.json(rows);
 });
 
-// TODO: the seat rule. Until then, a slot can be booked beyond its seats.
 export const POST = apiRoute(async (request) => {
   const body = await readBody(request, RESERVATION_FIELDS);
   const source = parseSource(body.source);
   if (source === "phone") requireUserId(request);
   const booking = parseReservation(body, source);
 
-  const pool = getPool();
-  const slot = await pool.query<{ id: number }>(
-    `SELECT id FROM slots
-     WHERE weekday = extract(isodow FROM $1::date) AND slot_time = $2::time`,
-    [booking.date, booking.time],
-  );
-  if (!slot.rows[0]) {
-    throw invalidInput("time must be one of the slots open on this date");
-  }
-
-  // A reference that is already used inserts nothing: try another one.
-  for (let attempt = 0; attempt < REFERENCE_ATTEMPTS; attempt++) {
-    const { rows } = await pool.query<Reservation>(
-      `INSERT INTO reservations
-         (reference, date, slot_id, party_size, name, email, phone, status, source)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'booked', $8)
-       ON CONFLICT (reference) DO NOTHING
-       RETURNING ${RESERVATION_COLUMNS}`,
-      [
-        createReference(),
-        booking.date,
-        slot.rows[0].id,
-        booking.partySize,
-        booking.name,
-        booking.email,
-        booking.phone,
-        source,
-      ],
+  const reservation = await withTransaction(async (client) => {
+    // The lock makes bookings for the same slot wait for each other, so two
+    // requests can't both take the last seats.
+    const slot = await client.query<{ id: number; seats: number }>(
+      `SELECT id, seats FROM slots
+       WHERE weekday = extract(isodow FROM $1::date) AND slot_time = $2::time
+       FOR UPDATE`,
+      [booking.date, booking.time],
     );
-    if (rows[0]) return Response.json(rows[0], { status: 201 });
-  }
-  throw new Error("No free reservation reference found");
+    if (!slot.rows[0]) {
+      throw invalidInput("time must be one of the slots open on this date");
+    }
+    const { id: slotId, seats } = slot.rows[0];
+
+    // A separate query, after the lock: it sees what others have just saved.
+    const booked = await client.query<
+      Pick<Reservation, "partySize" | "status">
+    >(
+      `SELECT party_size AS "partySize", status FROM reservations
+       WHERE date = $1::date AND slot_id = $2`,
+      [booking.date, slotId],
+    );
+    if (booking.partySize > remainingSeats(seats, booked.rows)) {
+      throw new ApiError(
+        409,
+        "SLOT_FULL",
+        `There aren't enough seats left at ${booking.time}`,
+      );
+    }
+
+    // A reference that is already used inserts nothing: try another one.
+    for (let attempt = 0; attempt < REFERENCE_ATTEMPTS; attempt++) {
+      const { rows } = await client.query<Reservation>(
+        `INSERT INTO reservations
+           (reference, date, slot_id, party_size, name, email, phone, status, source)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'booked', $8)
+         ON CONFLICT (reference) DO NOTHING
+         RETURNING ${RESERVATION_COLUMNS}`,
+        [
+          createReference(),
+          booking.date,
+          slotId,
+          booking.partySize,
+          booking.name,
+          booking.email,
+          booking.phone,
+          source,
+        ],
+      );
+      if (rows[0]) return rows[0];
+    }
+    throw new Error("No free reservation reference found");
+  });
+  return Response.json(reservation, { status: 201 });
 });

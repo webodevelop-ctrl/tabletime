@@ -74,7 +74,7 @@ export function parseDay(value: unknown): string {
 }
 
 /** A day that can be booked: from today to 60 days ahead, both included. */
-function parseBookingDay(value: unknown): string {
+export function parseBookingDay(value: unknown): string {
   const day = parseDay(value);
   const first = today();
   const last = addDays(first, DAYS_AHEAD);

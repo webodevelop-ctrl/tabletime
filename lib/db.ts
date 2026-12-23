@@ -1,4 +1,4 @@
-import { Pool, types } from "pg";
+import { Pool, types, type PoolClient } from "pg";
 
 // Return `date` columns as "YYYY-MM-DD" text: a Date object would shift days.
 types.setTypeParser(types.builtins.DATE, (value) => value);
@@ -17,4 +17,30 @@ export function getPool(): Pool {
     store.tabletimePool = pool;
   }
   return store.tabletimePool;
+}
+
+/** Runs `run` in one transaction: an error undoes everything it wrote. */
+export async function withTransaction<T>(
+  run: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await getPool().connect();
+  // The pool only listens to idle clients: without this, losing the connection
+  // here would end the process.
+  const onError = (error: Error) =>
+    console.error("Database client in a transaction:", error);
+  client.on("error", onError);
+  let broken = false;
+  try {
+    await client.query("BEGIN");
+    const result = await run(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    // A client that can't roll back must not return to the pool.
+    await client.query("ROLLBACK").catch(() => (broken = true));
+    throw error;
+  } finally {
+    client.off("error", onError);
+    client.release(broken);
+  }
 }

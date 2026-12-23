@@ -201,7 +201,7 @@ On the first of those days, 12:30 is full and 20:00 has 6 seats booked. The seed
 | `GET /api/users`, `POST /api/users` | Staff | List / add teammates |
 | `PATCH /api/users/me` | Staff | Change own password |
 | `GET /api/slots`, `PUT /api/slots` | Staff | Read / save seats per slot; saving changes only the slots sent, all or none |
-| `GET /api/availability?date=` | Public | Slots and remaining seats |
+| `GET /api/availability?date=` | Public | The day's slots, each with its `time` and `remaining` seats. Same dates as a booking; an empty list on closed days |
 | `POST /api/reservations` | Public / staff | Create a reservation from a `date` and a `time` (`20:00`); the `phone` source and its rules require sign-in |
 | `GET /api/reservations?date=` | Staff | Day view |
 | `PATCH /api/reservations/:id` | Staff | Change status |

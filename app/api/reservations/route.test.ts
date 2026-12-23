@@ -4,7 +4,10 @@ import { createSessionToken } from "@/lib/session";
 import { GET, POST } from "./route";
 
 const { query } = vi.hoisted(() => ({ query: vi.fn() }));
-vi.mock("@/lib/db", () => ({ getPool: () => ({ query }) }));
+vi.mock("@/lib/db", () => ({
+  getPool: () => ({ query }),
+  withTransaction: (run: (client: unknown) => unknown) => run({ query }),
+}));
 
 const reservation = { id: 1, reference: "ABC234", date: "2026-12-23" };
 const online = {
@@ -41,7 +44,8 @@ function request(
 
 function slotExists() {
   query
-    .mockResolvedValueOnce({ rows: [{ id: 14 }] })
+    .mockResolvedValueOnce({ rows: [{ id: 14, seats: 10 }] })
+    .mockResolvedValueOnce({ rows: [] }) // no bookings yet
     .mockResolvedValue({ rows: [reservation] });
 }
 
@@ -94,7 +98,7 @@ describe("POST /api/reservations", () => {
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual(reservation);
     expect(query.mock.calls[0][1]).toEqual(["2026-12-23", "20:00"]);
-    expect(query.mock.calls[1][1]).toEqual([
+    expect(query.mock.calls[2][1]).toEqual([
       expect.stringMatching(/^[2-9A-HJ-NP-Z]{6}$/),
       "2026-12-23",
       14,
@@ -117,7 +121,7 @@ describe("POST /api/reservations", () => {
     const response = await POST(request("POST", { body, signedIn: true }));
 
     expect(response.status).toBe(201);
-    const values = query.mock.calls[1][1];
+    const values = query.mock.calls[2][1];
     expect([values[3], values[5], values[7]]).toEqual([9, null, "phone"]);
   });
 
@@ -174,13 +178,14 @@ describe("POST /api/reservations", () => {
 
   it("tries another reference when one is already used", async () => {
     query
-      .mockResolvedValueOnce({ rows: [{ id: 14 }] })
+      .mockResolvedValueOnce({ rows: [{ id: 14, seats: 10 }] })
+      .mockResolvedValueOnce({ rows: [] }) // no bookings yet
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [reservation] });
     const response = await POST(request("POST", { body: online }));
 
     expect(response.status).toBe(201);
-    expect(query.mock.calls[2][1][0]).not.toBe(query.mock.calls[1][1][0]);
+    expect(query.mock.calls[3][1][0]).not.toBe(query.mock.calls[2][1][0]);
   });
 
   it("refuses a request from another site", async () => {
