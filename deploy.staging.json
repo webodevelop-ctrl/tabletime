@@ -1,0 +1,13 @@
+{
+  "image": "tabletime:staging",
+  "container": "tabletime-staging",
+  "port": 3001,
+  "databaseHost": "host.docker.internal",
+  "env": {
+    "TZ": "Europe/Paris",
+    "SITE_URL": "http://localhost:3001",
+    "SMTP_HOST": "host.docker.internal",
+    "SMTP_PORT": "1025",
+    "SMTP_FROM": "Chez Lina <reservations@example.com>"
+  }
+}

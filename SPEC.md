@@ -210,8 +210,9 @@ On the first of those days, 12:30 is full and 20:00 has 6 seats booked. The seed
 | `PATCH /api/reservations/:id` | Staff | Change status |
 | `GET /api/reservations/token/:token` | Private link | Show the reservation |
 | `POST /api/reservations/token/:token/cancel` | Private link | Cancel it |
+| `GET /api/health` | Public | For monitoring: 200 if the app and the database respond, 503 if the database fails or takes more than 3 seconds |
 
-Errors return JSON with a stable code and a readable message: 400 for invalid input, 401 when not signed in, 403 when a change comes from another site, 404 when not found, 409 when a slot is full, a status change is not allowed or a teammate's email is already used, and 429 when a booking or sign-in limit is reached. The shape is `{ "error": { "code", "message" } }`.
+Errors return JSON with a stable code and a readable message: 400 for invalid input, 401 when not signed in, 403 when a change comes from another site, 404 when not found, 409 when a slot is full, a status change is not allowed or a teammate's email is already used, 429 when a booking or sign-in limit is reached, and 503 when the health check can't reach the database. The shape is `{ "error": { "code", "message" } }`.
 
 ## 9. Quality, security and privacy
 
