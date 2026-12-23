@@ -9,13 +9,20 @@ vi.mock("@/lib/db", () => ({ getPool: () => ({ query }) }));
 
 const credentials = { email: "Lina@Example.com", password: "right-password" };
 
+// Each request comes from its own address, unless the test gives one.
+let addresses = 0;
+
 function request(
   method: string,
-  { body, headers }: { body?: unknown; headers?: HeadersInit } = {},
+  {
+    body,
+    headers,
+    address = `test-${++addresses}`,
+  }: { body?: unknown; headers?: HeadersInit; address?: string } = {},
 ) {
   return new NextRequest("http://localhost:3000/api/auth", {
     method,
-    headers,
+    headers: { ...headers, "x-forwarded-for": address },
     body: JSON.stringify(body),
   });
 }
@@ -39,7 +46,10 @@ beforeEach(() => {
   vi.stubEnv("SESSION_SECRET", "a".repeat(32));
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 describe("POST /api/auth", () => {
   it("signs in with a 12-hour HTTP-only cookie", async () => {
@@ -95,6 +105,47 @@ describe("POST /api/auth", () => {
     expect((await response.json()).error.message).toContain(field);
     expect(query).not.toHaveBeenCalled();
   });
+
+  it("refuses an address after 10 failures, even the right password", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    await accountExists();
+    const signIn = async (password: string, address = "203.0.113.7") => {
+      const body = { email: "address@example.com", password };
+      return (await POST(request("POST", { body, address }))).status;
+    };
+    // Successes don't count.
+    expect(await signIn("right-password")).toBe(200);
+
+    // All at once: none may slip through while another is being checked.
+    const statuses = await Promise.all(
+      Array.from({ length: 12 }, () => signIn("wrong")),
+    );
+    expect(statuses.filter((status) => status === 401)).toHaveLength(10);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(2);
+    expect(await signIn("right-password")).toBe(429);
+    expect(await signIn("right-password", "203.0.113.8")).toBe(200);
+
+    vi.setSystemTime(Date.now() + 15 * 60 * 1000);
+    expect(await signIn("right-password")).toBe(200);
+  });
+
+  it.each([true, false])(
+    "refuses an email after 20 failures from many addresses (account: %s)",
+    async (exists) => {
+      if (exists) await accountExists();
+      else query.mockResolvedValue({ rows: [] });
+      const body = { email: `many-${exists}@example.com`, password: "wrong" };
+
+      const statuses = await Promise.all(
+        Array.from({ length: 21 }, async () => {
+          return (await POST(request("POST", { body }))).status;
+        }),
+      );
+      expect(statuses.filter((status) => status === 401)).toHaveLength(20);
+      expect(statuses.filter((status) => status === 429)).toHaveLength(1);
+    },
+    20_000,
+  );
 
   it("refuses a request from another site", async () => {
     const headers = { host: "localhost:3000", origin: "https://evil.example" };

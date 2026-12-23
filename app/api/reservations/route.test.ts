@@ -30,6 +30,9 @@ const online = {
   phone: "01 99 00 12 34",
 };
 
+// Each request comes from its own address, unless the test gives one.
+let addresses = 0;
+
 function request(
   method: string,
   {
@@ -37,20 +40,33 @@ function request(
     signedIn = false,
     search = "",
     origin = "http://localhost:3000",
+    address = `test-${++addresses}`,
   }: {
     body?: unknown;
     signedIn?: boolean;
     search?: string;
     origin?: string;
+    address?: string;
   } = {},
 ) {
-  const headers = new Headers({ host: "localhost:3000", origin });
+  const headers = new Headers({
+    host: "localhost:3000",
+    origin,
+    "x-forwarded-for": address,
+  });
   if (signedIn) headers.set("cookie", `session=${createSessionToken(1)}`);
   return new NextRequest(`http://localhost:3000/api/reservations${search}`, {
     method,
     headers,
     body: JSON.stringify(body),
   });
+}
+
+/** The queries before the slot's, for an online booking. */
+function emailHas(count: number) {
+  query
+    .mockResolvedValueOnce({ rows: [] }) // the lock on the email
+    .mockResolvedValueOnce({ rows: [{ count }] });
 }
 
 function slotExists() {
@@ -104,13 +120,14 @@ describe("GET /api/reservations", () => {
 
 describe("POST /api/reservations", () => {
   it("books online without signing in", async () => {
+    emailHas(2);
     slotExists();
     const response = await POST(request("POST", { body: online }));
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual(reservation);
-    expect(query.mock.calls[0][1]).toEqual(["2026-12-23", "20:00"]);
-    expect(query.mock.calls[2][1]).toEqual([
+    expect(query.mock.calls[2][1]).toEqual(["2026-12-23", "20:00"]);
+    expect(query.mock.calls[4][1]).toEqual([
       expect.stringMatching(/^[2-9A-HJ-NP-Z]{6}$/),
       "2026-12-23",
       14,
@@ -125,7 +142,7 @@ describe("POST /api/reservations", () => {
     // The email has the token, the database only its hash.
     const [sent, token] = mailer.sendConfirmation.mock.lastCall!;
     expect(sent).toEqual(reservation);
-    expect(hashCancelToken(token)).toBe(query.mock.calls[2][1][8]);
+    expect(hashCancelToken(token)).toBe(query.mock.calls[4][1][8]);
   });
 
   it("lets staff book by phone, for a large party without an email", async () => {
@@ -156,6 +173,7 @@ describe("POST /api/reservations", () => {
   });
 
   it.each(["2026-12-23", "2027-02-21"])("accepts the date %s", async (date) => {
+    emailHas(0);
     slotExists();
     const response = await POST(request("POST", { body: { ...online, date } }));
     expect(response.status).toBe(201);
@@ -192,15 +210,17 @@ describe("POST /api/reservations", () => {
   });
 
   it("refuses a time without a slot on that day", async () => {
+    emailHas(0);
     query.mockResolvedValue({ rows: [] });
     const response = await POST(request("POST", { body: online }));
 
     expect(response.status).toBe(400);
     expect((await response.json()).error.message).toContain("time");
-    expect(query).toHaveBeenCalledOnce();
+    expect(query).toHaveBeenCalledTimes(3);
   });
 
   it("tries another reference when one is already used", async () => {
+    emailHas(0);
     query
       .mockResolvedValueOnce({ rows: [{ id: 14, seats: 10 }] })
       .mockResolvedValueOnce({ rows: [] }) // no bookings yet
@@ -209,7 +229,47 @@ describe("POST /api/reservations", () => {
     const response = await POST(request("POST", { body: online }));
 
     expect(response.status).toBe(201);
-    expect(query.mock.calls[3][1][0]).not.toBe(query.mock.calls[2][1][0]);
+    expect(query.mock.calls[5][1][0]).not.toBe(query.mock.calls[4][1][0]);
+  });
+
+  it("refuses a 4th upcoming booking for one email", async () => {
+    emailHas(3);
+    const body = { ...online, email: "Ada@Example.com" };
+    const response = await POST(request("POST", { body }));
+
+    expect(response.status).toBe(429);
+    expect((await response.json()).error.code).toBe("TOO_MANY_BOOKINGS");
+    // The lock comes first, then only the bookings from today on in Paris.
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls[0][0]).toContain("pg_advisory_xact_lock");
+    expect(query.mock.calls[0][1]).toEqual(["ada@example.com"]);
+    expect(query.mock.calls[1][0]).toContain("status = 'booked'");
+    expect(query.mock.calls[1][1]).toEqual(["ada@example.com", "2026-12-23"]);
+    expect(mailer.sendConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("refuses an 11th online booking in an hour from one address", async () => {
+    const address = "203.0.113.7";
+    // An hour later, it is already the 24th in Paris.
+    const later = { ...online, date: "2026-12-24" };
+    const book = async (body: unknown = later, signedIn = false) => {
+      query.mockReset();
+      if (!signedIn) emailHas(0);
+      slotExists();
+      return (await POST(request("POST", { body, address, signedIn }))).status;
+    };
+    // A booking that is refused doesn't count.
+    emailHas(3);
+    await POST(request("POST", { body: online, address }));
+
+    for (let count = 0; count < 10; count++) expect(await book()).toBe(201);
+    expect(await book()).toBe(429);
+    expect(query).not.toHaveBeenCalled();
+    // Staff can still book for guests who call.
+    expect(await book({ ...later, source: "phone" }, true)).toBe(201);
+
+    vi.advanceTimersByTime(60 * 60 * 1000);
+    expect(await book()).toBe(201);
   });
 
   it("refuses a request from another site", async () => {
