@@ -24,7 +24,7 @@ There is one restaurant, and the site, emails and staff area are in English only
 - Closing individual dates (see section 11)
 - Online payment, takeaway, gift cards, events
 - Editing the menu or opening hours from the staff area
-- Guest accounts, waiting list, reminder emails, changing a booking (guests cancel and book again)
+- Guest accounts, waitlist (framed since, see section 13), reminder emails, changing a booking (guests cancel and book again)
 - Removing a teammate or assigning roles
 
 ## 3. Restaurant facts
@@ -269,3 +269,61 @@ Errors return JSON with a stable code and a readable message: 400 for invalid in
 5. Staff sign-in, day view, phone bookings, seats per slot, teammates
 6. End-to-end tests, accessibility and security checks
 7. AWS deployment
+
+## 13. Waitlist
+
+Status: framed, not built yet
+
+The words Waitlist, Waitlist request and Full are defined in `GLOSSARY.md`.
+
+- **Goal**: get seats freed by cancellations booked again. Today, a guest who finds too few seats in a slot has no way to learn that some became available.
+
+- **In scope**:
+  - **Joining**: on `/book`, a slot with too few seats for the party offers "Join the waitlist". This covers a Full slot, and "2 left" for a party of 3. The guest gives an email and a party size. A waitlist request is for one date and one slot; a guest can make separate requests for others.
+  - **Not offered**: for a slot closed by staff (0 seats), for a party larger than the slot's total seats, or when `SMTP_HOST` and `SMTP_FROM` are not both set.
+  - **Joining email**: `[Chez Lina] You're on the waitlist for <day> at <time>`, with a private link to leave.
+  - **Seats email**: `[Chez Lina] Seats available on <day> at <time>`. It goes to every waiting guest of that date and slot whose party now fits, each time the seats go from too few to enough for that party. A guest cancellation, a staff cancellation and an increase of the slot's seats all trigger it. It says that nothing is reserved and that the first to book gets the table. It contains a link to book and the private link to leave.
+  - **Booking**: the link opens `/book` with the date, time and party size filled in. The normal booking rules apply. If the seats are gone, the page shows its usual message and the request stays active.
+  - **Leaving**: the private link opens a page with a "Leave the waitlist" button. Opening the link alone changes nothing.
+  - **End of a request**: when the guest books that slot with the same email, when they leave, or when the slot's time has passed in Paris. No seats email is sent after that time, even though the slot can still be booked that day.
+  - **Data**: a request is deleted as soon as the guest books or leaves. Those whose slot time has passed are deleted the next time anyone joins a waitlist.
+  - **Limits**: 3 active requests per email address and 10 per hour per IP address, counted separately from bookings.
+  - **Staff**: the day view shows the number of waitlist requests per slot, and nothing more.
+  - **Edge cases and errors**:
+    - Already on that slot's waitlist: refused with "You're already on this waitlist". To change party size, the guest leaves and joins again.
+    - Enough seats became available just before joining: the guest is not added; the page says that seats are available and refreshes the slots.
+    - Already 3 upcoming bookings: refused with the same message as for a booking.
+    - An email fails: the error is logged and the request stays active. Staff see no warning.
+
+- **Out of scope**: priority by order of joining, held seats, automatic booking, staff adding or managing requests, text messages, waiting for "any time that day", demand statistics, and the label of closed slots, which is a separate task.
+
+- **Decisions**:
+  - Email everyone whose party fits, first to book gets the table: no timer or held seats, and nobody gets a table they no longer want. Joining first gives no priority.
+  - Offer the waitlist whenever the party doesn't fit, not only when the slot is Full: both guests are equally stuck.
+  - Guests join online only: on the phone, staff can suggest another time.
+  - Ask for an email and a party size only: name and phone are given when booking.
+  - Send a joining email: it shows that the request worked, and lets someone whose address was entered by another person remove it.
+  - Keep the request active after a seats email: a guest who misses out doesn't have to join again.
+  - Refuse a second request for the same slot rather than update the first: nobody else can alter a guest's request.
+  - Clean up old requests when someone joins: it needs no background job. No history of demand is kept.
+  - Offer the waitlist only when SMTP is set: it stays off on the hosted site until an email provider is chosen (section 11, point 5), with no extra setting.
+  - Leave with a button, like the cancel link: email scanners open links automatically.
+  - Closed slots keep their "Full" label for guests for now, so the page differs from the glossary until the separate task is done.
+
+- **Facts** (from the code, 2026-12-23):
+  - `/book` shows "Full" only at 0 remaining seats; with fewer seats than the party, it shows "N left", disabled (`app/book/booking-form.tsx`).
+  - `GET /api/availability` returns only `time` and `remaining`, so guests' pages can't tell a closed slot from a Full one, nor know a slot's total seats (`app/api/availability/route.ts`).
+  - Seats become available in three places: guest cancellation (`app/api/reservations/token/[token]/cancel/route.ts`), staff cancellation (`app/api/reservations/[id]/route.ts`) and seats per slot (`app/api/slots/route.ts`). None of them notifies anyone. The two cancellations don't lock the slot; creating a booking does (`app/api/reservations/route.ts`).
+  - A seat change applies to a weekday and time, so it can affect several dates at once.
+  - Emails are sent after the response (`lib/mailer.ts`). A failure is recorded on a reservation, which a waitlist request doesn't have.
+  - Only the hash of a private token is stored, so a link can't be rebuilt from the database for a later email (`lib/guest-reservation.ts`).
+  - The app has no scheduled or background job. On AWS, no SMTP variable is set and emails only go to the log (`infra/stack.yml`).
+
+- **Done when**:
+  - [ ] A party of 3 facing "2 left" can join, and gets the joining email in Mailpit.
+  - [ ] A closed slot offers no waitlist.
+  - [ ] A guest cancellation, a staff cancellation and a seat increase each email every waiting guest whose party now fits, and nobody else.
+  - [ ] The link opens `/book` filled in. The first guest books; the second is told that the seats are gone and stays on the waitlist.
+  - [ ] Opening the leave link changes nothing; pressing the button removes the request.
+  - [ ] The day view shows the number of requests per slot.
+  - [ ] Without SMTP settings, no waitlist is offered.
