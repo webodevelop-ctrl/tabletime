@@ -18,6 +18,8 @@ export type Reservation = {
   phone: string;
   status: Status;
   source: Source;
+  /** An email to the guest could not be sent. */
+  emailFailed: boolean;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -28,7 +30,8 @@ export const RESERVATION_COLUMNS = `reservations.id, reservations.reference,
     WHERE slots.id = reservations.slot_id
   ) AS "time", reservations.party_size AS "partySize", reservations.name,
   reservations.email, reservations.phone, reservations.status,
-  reservations.source, reservations.created_at AS "createdAt",
+  reservations.source, reservations.email_failed AS "emailFailed",
+  reservations.created_at AS "createdAt",
   reservations.updated_at AS "updatedAt"`;
 
 export const RESERVATION_FIELDS = [

@@ -20,6 +20,7 @@ const booked: SlotCardBooking = {
   email: "camille@example.com",
   status: "booked",
   source: "online",
+  emailFailed: false,
   actions: ["arrived", "no_show", "cancelled"],
 };
 const cancelled: SlotCardBooking = {
@@ -119,6 +120,13 @@ it("keeps Arrived and No-show in place, whatever the status", () => {
   });
   expect(current.textContent).toBe("Arrived");
   expect(current.disabled).toBe(true);
+});
+
+it("warns when an email to the guest failed", () => {
+  renderCard([booked, { ...booked, id: 3, emailFailed: true }]);
+  const [first, second] = screen.getAllByRole("listitem");
+  expect(within(first).queryByText(/email to this guest failed/)).toBeNull();
+  expect(within(second).getByText(/email to this guest failed/)).toBeTruthy();
 });
 
 it("blocks a booking being saved, and shows why a change failed", () => {

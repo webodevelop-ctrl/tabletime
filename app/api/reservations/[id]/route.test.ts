@@ -3,7 +3,17 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSessionToken } from "@/lib/session";
 import { PATCH } from "./route";
 
-const { query } = vi.hoisted(() => ({ query: vi.fn() }));
+const { query, mailer } = vi.hoisted(() => ({
+  query: vi.fn(),
+  mailer: { sendCancellation: vi.fn() },
+}));
+vi.mock("@/lib/mailer", () => mailer);
+// Outside a real request, what comes after the answer runs at once.
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (run: () => unknown) => run(),
+}));
+
 vi.mock("@/lib/db", () => ({ getPool: () => ({ query }) }));
 
 function patch(
@@ -22,6 +32,7 @@ function patch(
 
 beforeEach(() => {
   query.mockReset();
+  mailer.sendCancellation.mockReset();
   vi.stubEnv("SESSION_SECRET", "a".repeat(32));
 });
 
@@ -40,6 +51,9 @@ it.each([
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ id: 5, status });
   expect(query.mock.calls[0][1]).toEqual([5, status, previous]);
+  expect(mailer.sendCancellation).toHaveBeenCalledTimes(
+    status === "cancelled" ? 1 : 0,
+  );
 });
 
 it("refuses a change that isn't allowed", async () => {

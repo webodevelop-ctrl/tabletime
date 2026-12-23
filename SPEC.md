@@ -141,14 +141,14 @@ Every staff page and staff API route requires sign-in. Visitors who are not sign
 
 ## 7. Emails
 
-Sent over SMTP with nodemailer; Mailpit captures them locally.
+Sent over SMTP with nodemailer (`lib/mailer.ts`); Mailpit captures them locally. Without `SMTP_HOST` and `SMTP_FROM`, emails are written to the server log instead, private link included.
 
-| Email | Sent when | Contains |
-|---|---|---|
-| Confirmation | A booking is made with an email address | Date, time, party size, reference, address, phone, cancel link |
-| Cancellation | A guest or staff member cancels | Date, time, party size, reference |
+| Email | Sent when | Subject | Contains |
+|---|---|---|---|
+| Confirmation | A booking is made with an email address | `[Chez Lina] Your table on <day> at <time>` | Date, time, party size, reference, address, phone, cancel link |
+| Cancellation | A guest or staff member cancels | `[Chez Lina] Your reservation is canceled` | Date, time, party size, reference |
 
-Email is sent after the booking is saved. If sending fails, the booking stands, the error is logged and the day view flags the booking so staff can call the guest **(assumed)**.
+The private link is `SITE_URL/reservation/<token>`. Emails never repeat the guest's name, since anyone can enter someone else's address. Email is sent after the booking is saved, without holding up the answer. If sending fails, the booking stands, the error is logged and the day view flags the booking so staff can call the guest **(assumed)**.
 
 ## 8. Technical design
 

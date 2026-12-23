@@ -1,8 +1,8 @@
-import { Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { BookLink } from "@/components/book-link";
+import { CallButton } from "@/components/call-button";
 import { timeNow, today } from "@/lib/dates";
 import { highlights, menu, type Dish } from "@/lib/menu";
 import { openingLine } from "@/lib/opening";
@@ -318,21 +318,6 @@ export default function HomePage() {
         <CallButton className="size-13" />
       </div>
     </>
-  );
-}
-
-function CallButton({ className }: { className?: string }) {
-  return (
-    <a
-      href={restaurant.phone.href}
-      aria-label={`Call ${restaurant.phone.label}`}
-      className={cn(
-        "inline-flex items-center justify-center bg-foreground text-background",
-        className,
-      )}
-    >
-      <Phone aria-hidden className="size-5" />
-    </a>
   );
 }
 

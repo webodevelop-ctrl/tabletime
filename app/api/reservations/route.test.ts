@@ -1,9 +1,20 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { hashCancelToken } from "@/lib/guest-reservation";
 import { createSessionToken } from "@/lib/session";
 import { GET, POST } from "./route";
 
-const { query } = vi.hoisted(() => ({ query: vi.fn() }));
+const { query, mailer } = vi.hoisted(() => ({
+  query: vi.fn(),
+  mailer: { sendConfirmation: vi.fn() },
+}));
+vi.mock("@/lib/mailer", () => mailer);
+// Outside a real request, what comes after the answer runs at once.
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (run: () => unknown) => run(),
+}));
+
 vi.mock("@/lib/db", () => ({
   getPool: () => ({ query }),
   withTransaction: (run: (client: unknown) => unknown) => run({ query }),
@@ -51,6 +62,7 @@ function slotExists() {
 
 beforeEach(() => {
   query.mockReset();
+  mailer.sendConfirmation.mockReset();
   vi.stubEnv("SESSION_SECRET", "a".repeat(32));
   // A Wednesday, late enough to be the 23rd in Paris only just.
   vi.useFakeTimers({ now: new Date("2026-12-23T22:30:00Z") });
@@ -107,7 +119,13 @@ describe("POST /api/reservations", () => {
       "ada@example.com",
       "01 99 00 12 34",
       "online",
+      expect.stringMatching(/^[0-9a-f]{64}$/),
     ]);
+
+    // The email has the token, the database only its hash.
+    const [sent, token] = mailer.sendConfirmation.mock.lastCall!;
+    expect(sent).toEqual(reservation);
+    expect(hashCancelToken(token)).toBe(query.mock.calls[2][1][8]);
   });
 
   it("lets staff book by phone, for a large party without an email", async () => {
@@ -122,7 +140,13 @@ describe("POST /api/reservations", () => {
 
     expect(response.status).toBe(201);
     const values = query.mock.calls[2][1];
-    expect([values[3], values[5], values[7]]).toEqual([9, null, "phone"]);
+    expect([values[3], values[5], values[7], values[8]]).toEqual([
+      9,
+      null,
+      "phone",
+      null,
+    ]);
+    expect(mailer.sendConfirmation).not.toHaveBeenCalled();
   });
 
   it("refuses a phone booking from a visitor", async () => {

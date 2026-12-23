@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Check, UserX } from "lucide-react";
+import { Ban, Check, MailWarning, UserX } from "lucide-react";
 import { useRef, useState } from "react";
 import { CapacityGauge } from "@/components/CapacityGauge";
 import { Button } from "@/components/ui/button";
@@ -142,6 +142,12 @@ function BookingRow({
           </a>
         )}
       </p>
+      {booking.emailFailed && (
+        <p className="flex items-center gap-1.5 font-semibold text-destructive">
+          <MailWarning aria-hidden className="size-4.5 shrink-0" />
+          An email to this guest failed. Call them.
+        </p>
+      )}
 
       {asking ? (
         <div role="group" aria-label={`Cancel ${booking.name}’s booking?`}>

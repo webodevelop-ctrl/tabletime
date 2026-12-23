@@ -54,6 +54,7 @@ it("counts every booking but the cancelled ones, and lists those last", () => {
     phone: "01 99 00 00 01",
     status,
     source: "phone",
+    emailFailed: false,
   });
   const [slot, ...others] = daySlots(
     "2026-12-23",

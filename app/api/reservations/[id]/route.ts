@@ -1,5 +1,7 @@
+import { after } from "next/server";
 import { ApiError, apiRoute, parseId, readBody } from "@/lib/api";
 import { getPool } from "@/lib/db";
+import { sendCancellation } from "@/lib/mailer";
 import {
   parseStatus,
   PREVIOUS_STATUSES,
@@ -26,7 +28,11 @@ export const PATCH = apiRoute(async (request, { params }: Context) => {
      RETURNING ${RESERVATION_COLUMNS}`,
     [id, status, PREVIOUS_STATUSES[status]],
   );
-  if (rows[0]) return Response.json(rows[0]);
+  const changed = rows[0];
+  if (changed) {
+    if (status === "cancelled") after(() => sendCancellation(changed));
+    return Response.json(changed);
+  }
 
   const current = await pool.query<{ status: Status }>(
     "SELECT status FROM reservations WHERE id = $1",
