@@ -60,7 +60,7 @@ A bistro in Paris, with nothing further claimed. The owner confirmed that there 
 
 - Restaurant facts, all fictional: 12 rue de l'Exemple, 75000 Paris; 01 99 00 12 34.
 - Demo bookings and a demo staff account, created by `npm run seed`.
-- Eight licensed stock photos in `public/photos/`, listed in `public/photos/sources.md`. They do not show Chez Lina itself.
+- Nine licensed stock photos in `public/photos/`, listed in `public/photos/sources.md`. They do not show Chez Lina itself.
 - An invented menu with prices, in `lib/menu.ts`.
 - No reviews, awards or press exist in the repository.
 

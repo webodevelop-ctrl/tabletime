@@ -15,14 +15,13 @@ related_targets: ["app/globals.css","app/layout.tsx"]
 
 ## Direction contract
 
-- **THESIS:** The restaurant's name is the architecture: electric blue, as wide as the screen, set on white against one amber kitchen photo. It refuses the category default of white type over a darkened hero photo.
-- **OWN-WORLD:** Pure white, near-black ink, one blue (#1230f5). Mona Sans, extra-bold and expanded for display, normal width for text. Square-cornered photos that run off the page edge, no borders, no cards, no shadows. The page closes on a solid blue field.
+- **THESIS:** The page opens on a table that is ready: one full-screen photo, "Book your table online" in large white letters, and a card that reads "Reserved, Chez Lina". Everything after it is quieter, on pure white.
+- **OWN-WORLD:** Pure white, near-black ink, one blue (#1230f5). Mona Sans, extra-bold and expanded for display, normal width for text. Square-cornered photos that run off the page edge, no borders beyond form fields, no cards, no shadows. The page closes on a solid blue field.
 - **STORY:** This is a French bistro in Paris; this is what you eat and what it costs; this is when it opens and where. Book, or call.
-- **FIRST VIEWPORT:** A row with navigation and a blue "Book a table"; "Chez Lina" across the full width (two lines on a phone); one line saying what and where; the kitchen pass photo filling the rest, edge to edge. On a phone, "Book a table" and a call button stay fixed at the bottom.
-- **FORM:** seed: none (pinned) "a large opening photo, "Chez Lina" very large, a bold contemporary typeface, generous white space, one strong blue accent. "Book a table" always within reach (sticky on a phone), subtle reveals on scroll; no retro, no frames, no gradients, no glass." Signature interaction: the big name scrolls away and settles as the small name in the sticky bar; photos uncover as they enter.
+- **FIRST VIEWPORT:** One photo, edge to edge, under a clear row with navigation, "Chez Lina" and a blue "Book a table"; the title at the top left; at the bottom right, a white bar with guests, day and time that opens `/book`. On a phone, the title takes three lines, two lines under it say what and where, and whether the restaurant is open today, and "Book a table" and a call button stay fixed at the bottom.
+- **FORM:** seed: none (pinned) "a full-screen opening photo, "Book your table online" very large, a bold contemporary typeface, generous white space, one strong blue accent. "Book a table" always within reach (sticky on a phone), subtle reveals on scroll; no retro, no frames, no gradients, no glass." Signature interaction: the header is clear over the opening photo and turns white when the title reaches it; photos uncover as they enter.
 - **FINISH:** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
 
 ## Open decisions
 
 - The dishes and prices are invented and must be confirmed by the owner.
-- `/book` does not exist yet: "Book a table" leads to a 404 until it is built.

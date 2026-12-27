@@ -126,9 +126,9 @@
       }
     },
     "typographyMeta": {
-      "wordmark": {
-        "displayName": "Wordmark",
-        "purpose": "The restaurant's name only, sized to fill the width between the gutters."
+      "opening": {
+        "displayName": "Opening title",
+        "purpose": "\"Book your table online\" only, white on the opening photo; min(9.17vw, 18svh) from 768px."
       },
       "display": {
         "displayName": "Display",
@@ -164,7 +164,7 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Navigation and the line under the wordmark."
+        "purpose": "Navigation and the two lines under the opening title on a phone."
       }
     },
     "shadows": [],
@@ -190,9 +190,14 @@
         "purpose": "Dishes rise into place, always opaque. Only without a reduced-motion request."
       },
       {
-        "name": "appear",
-        "value": "visibility hidden, opacity 0 to visible, 1; linear; --big-name exit 55% to exit 100%",
-        "purpose": "The small name fades into the header once the big one has left. Also runs with reduced motion."
+        "name": "clear-ground",
+        "value": "background-color transparent to white; step-end; --opening-title cover 0% to exit 0%",
+        "purpose": "The header turns white in one step when the opening title reaches it. Also runs with reduced motion."
+      },
+      {
+        "name": "white-text",
+        "value": "color, outline-color white to their own; step-end; --opening-title cover 0% to exit 0%",
+        "purpose": "The header's text is white until its ground turns white. Also runs with reduced motion."
       },
       {
         "name": "smooth-scroll",
@@ -220,7 +225,7 @@
       "name": "Book a table",
       "kind": "button",
       "refersTo": "book-link",
-      "description": "The booking action on white: sticky header and, larger, the phone's bottom bar.",
+      "description": "The booking action: sticky header and, larger, the phone's bottom bar and the opening's booking bar.",
       "html": "<a class=\"ds-book\" href=\"#\">Book a table</a>",
       "css": ".ds-book { display: inline-flex; align-items: center; justify-content: center; height: 3rem; padding: 0 1.5rem; font-family: var(--font-sans), sans-serif; font-size: 1rem; font-weight: 700; white-space: nowrap; text-decoration: none; background: var(--primary); color: var(--primary-foreground); transition: color 200ms cubic-bezier(0.4, 0, 0.2, 1), background-color 200ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-book:hover, .ds-book:active { background: var(--foreground); } .ds-book:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }"
     },
@@ -281,19 +286,19 @@
     }
   ],
   "narrative": {
-    "northStar": "The Name on the Wall",
-    "overview": "The restaurant's name is the architecture. \"Chez Lina\" is set as wide as the screen, in one electric blue, on pure white. Everything after it is quieter: near-black text, wide white space, and photographs that carry all the warmth. The page ends on a solid field of the same blue.\n\nThe system is flat, square and unframed. Photos run off the page edge, lists are separated by space, and the only solid shapes are the booking action, the call button and the closing blue field. It rejects retro styling, frames, gradients and glass, and the usual white type over a darkened hero photo: type and photos never overlap.\n\nThis system describes the public site, built first on the home page. The staff pages (`/login`, `/dashboard`) are stock shadcn/ui components that share only the color tokens and the typeface. They keep their own rounded corners and compact sizes, and they are not a model for public pages.",
+    "northStar": "The Reserved Table",
+    "overview": "The page opens on a table that is ready. One photo fills the first screen, with \"Book your table online\" in large white letters and, on the table, a card that reads \"Reserved, Chez Lina\". Everything after it is quieter: near-black text and one electric blue on pure white, wide white space, and photographs that carry all the warmth. The page ends on a solid field of the same blue.\n\nThe system is flat, square and unframed. Photos run off the page edge, lists are separated by space, and the only solid shapes are the booking action, the call button and the closing blue field. It rejects retro styling, frames, gradients and glass. Type sits on a photo in two places only: the opening, and the name at the top of the confirmation on a phone. Everywhere else, type and photos never overlap.\n\nThis system describes the public site, built first on the home page. The staff pages (`/login`, `/dashboard`, `/dashboard/slots`) use the same style, more restrained: the same white, blue, typeface and square shapes, with smaller headings, no scroll reveals, and no photo past the sign-in page.",
     "keyCharacteristics": [
       "One typeface, Mona Sans, in two widths: expanded for display, normal for everything else.",
       "One accent, electric blue, for the name, the booking action and the closing field.",
-      "Square corners, no borders, no cards and no shadows on public pages.",
+      "Square corners, no borders beyond form fields, no cards and no shadows on public pages.",
       "Full-color photos that touch at least one edge of the page.",
       "Booking always within reach: in the sticky header from 768px, in a fixed bottom bar below."
     ],
     "rules": [
       {
         "name": "The One Blue Rule",
-        "body": "Electric Blue is the only accent on a public page. At rest on white it marks the restaurant's name or the booking action, never a heading, a price or a decoration.",
+        "body": "Electric Blue is the only accent on a public page. At rest on white it marks the restaurant's name or the page's main action, never a heading, a price or a decoration.",
         "section": "colors"
       },
       {
@@ -328,7 +333,7 @@
       }
     ],
     "dos": [
-      "Do keep Electric Blue (#1230f5) for the name, the booking action, interaction states and the closing field.",
+      "Do keep Electric Blue (#1230f5) for the name, the main action, interaction states and the closing field.",
       "Do set the name and display headings in Mona Sans at weight 800 and 125% width.",
       "Do run every photo off at least one side of the page, with square corners.",
       "Do separate sections with white space: 7rem on a phone, 12rem from 768px.",
@@ -338,12 +343,12 @@
     ],
     "donts": [
       "Don't add retro styling, frames, gradients or glass effects.",
-      "Don't place text on a photo or darken a photo to carry text.",
+      "Don't place text on a photo or darken a photo to carry text, outside the opening and the name on the phone's confirmation.",
       "Don't put borders, cards, shadows or rounded corners on public pages.",
       "Don't add a second accent color; warmth comes from the photos.",
       "Don't use `tabular-nums` for prices or times: its zeros are slashed.",
       "Don't present the stock photos as Chez Lina's own rooms, staff or dishes, in captions or alt text.",
-      "Don't copy the staff pages' compact, rounded shadcn components onto public pages without adapting them to the square, larger public style."
+      "Don't bring back shadcn's rounded, compact defaults: a component added from the registry is adapted to the square style first."
     ]
   },
   "designMdFingerprint": {
