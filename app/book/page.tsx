@@ -12,6 +12,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/book" },
 };
 
-export default function BookPage() {
-  return <Booking today={today()} />;
+export default async function BookPage({ searchParams }: PageProps<"/book">) {
+  return <Booking today={today()} wanted={await searchParams} />;
 }

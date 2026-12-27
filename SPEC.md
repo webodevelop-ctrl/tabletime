@@ -59,7 +59,8 @@ There is one restaurant, and the site, emails and staff area are in English only
 - The menu is fixed content in the code: sections, dishes, descriptions and prices in euros. It lives in `lib/menu.ts`, with invented dishes for now.
 - The hours list the bookable times above.
 - The phone number is a tap-to-call link, and the address opens a map.
-- The first screen says whether the restaurant is open today, in Paris time, from the weekly opening days. It can't know about holidays until closed dates exist (section 11).
+- From 768 px wide, the first screen has a booking bar: guests, day and time, set to 2 guests, today or the next open day, and 20:00. Its button opens `/book` with these choices made.
+- On a phone, the first screen says whether the restaurant is open today, in Paris time, from the weekly opening days. It can't know about holidays until closed dates exist (section 11).
 - The introduction names three dishes from the menu. The menu invites guests to ask about allergens and vegetarian dishes.
 - The end of the page links to the staff sign-in.
 - A page that doesn't exist shows the phone number and a link to the home page.
@@ -72,6 +73,8 @@ There is one restaurant, and the site, emails and staff area are in English only
 2. The page shows that day's slots. Slots without enough seats for the party are visible but disabled.
 3. The guest chooses a slot and enters name, email and phone, all required **(assumed)**.
 4. On success, the page shows the booking details and a reference, and an email is sent.
+
+The address can carry the first choices, as in `/book?guests=2&date=2026-12-29&time=20:00`. Those that can be booked are already made when the page opens; the others are ignored.
 
 For more than 8 guests, the page asks the guest to call and shows the phone number.
 

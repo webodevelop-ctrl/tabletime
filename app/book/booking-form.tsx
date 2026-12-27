@@ -4,11 +4,11 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
-import { addDays } from "@/lib/dates";
 import {
+  bookableDays,
   formatDay,
   guests,
-  isOpenDay,
+  PARTY_SIZES,
   weekdayOf,
   type Booking,
 } from "@/lib/day";
@@ -16,9 +16,6 @@ import { restaurant } from "@/lib/restaurant";
 import { checkFields, failure, request, RequestError } from "@/lib/staff-api";
 import { cn } from "@/lib/utils";
 import { useAvailability, type OpenSlot } from "./use-availability";
-
-const DAYS_AHEAD = 60;
-const PARTY_SIZES = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const DETAILS = {
   name: "Enter your name.",
@@ -33,9 +30,7 @@ type Errors = Partial<
 /** The open days that can be booked, one list per month. */
 function openMonths(today: string): string[][] {
   const months = new Map<string, string[]>();
-  for (let count = 0; count <= DAYS_AHEAD; count++) {
-    const day = addDays(today, count);
-    if (!isOpenDay(day)) continue;
+  for (const day of bookableDays(today)) {
     const month = day.slice(0, 7);
     months.set(month, [...(months.get(month) ?? []), day]);
   }
@@ -47,9 +42,13 @@ function focusGroup(group: HTMLFieldSetElement | null) {
   group?.scrollIntoView({ block: "start" });
 }
 
+/** The choices made in the home page's bar: the address of `/book`, unchecked. */
+export type Wanted = Record<string, string | string[] | undefined>;
+
 export function BookingForm({
   id,
   today,
+  wanted,
   sending,
   onSending,
   onBooked,
@@ -57,15 +56,21 @@ export function BookingForm({
 }: {
   id: string;
   today: string;
+  wanted: Wanted;
   sending: boolean;
   onSending: (sending: boolean) => void;
   onBooked: (booking: Booking) => void;
   /** The submit button at the end of the form. */
   children?: React.ReactNode;
 }) {
-  const [party, setParty] = useState(0);
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
+  const [party, setParty] = useState(
+    PARTY_SIZES.find((size) => String(size) === wanted.guests) ?? 0,
+  );
+  const [date, setDate] = useState(
+    bookableDays(today).find((day) => day === wanted.date) ?? "",
+  );
+  // Only counts once it matches one of the day's slots.
+  const [time, setTime] = useState(String(wanted.time ?? ""));
   const [errors, setErrors] = useState<Errors>({});
   const { slots, reload } = useAvailability(date);
 
@@ -432,7 +437,12 @@ function DayChoice({
   onChoose: (day: string) => void;
 }) {
   const months = openMonths(today);
-  const [shown, setShown] = useState(0);
+  const [shown, setShown] = useState(
+    Math.max(
+      months.findIndex((days) => days.includes(date)),
+      0,
+    ),
+  );
   const days = months[shown];
 
   return (

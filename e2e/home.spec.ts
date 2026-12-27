@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("the home page loads", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Chez Lina" }),
+    page.getByRole("heading", { level: 1, name: "Book your table online" }),
   ).toBeVisible();
 });
 
@@ -17,6 +17,22 @@ test("the navigation leads to the menu and the hours", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Open Tuesday to Saturday" }),
   ).toBeInViewport();
+});
+
+test("the name stays in the header: white on the photo, then blue on white", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const name = page
+    .getByRole("banner")
+    .getByRole("link", { name: "Chez Lina" });
+  await expect(name).toBeInViewport();
+  await expect(name).toHaveCSS("color", "rgb(255, 255, 255)");
+  await page
+    .getByRole("heading", { name: "Starters" })
+    .scrollIntoViewIfNeeded();
+  await expect(name).toBeInViewport();
+  await expect(name).toHaveCSS("color", "rgb(18, 48, 245)");
 });
 
 test("focusing a header link doesn't move the page", async ({ page }) => {
@@ -43,7 +59,7 @@ test("a missing page offers the phone number and a way home", async ({
   ).toHaveAttribute("href", "tel:+33199001234");
   await page.getByRole("link", { name: "Back to the home page" }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Chez Lina" }),
+    page.getByRole("heading", { level: 1, name: "Book your table online" }),
   ).toBeVisible();
 });
 

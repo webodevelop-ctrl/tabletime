@@ -78,6 +78,39 @@ it("offers only open days, from today to 60 days ahead", () => {
   expect(screen.queryByRole("radio", { name: "Tuesday 12 March" })).toBeNull();
 });
 
+it("opens with the choices made on the home page", async () => {
+  const wanted = { guests: "2", date: "2030-02-01", time: "20:00" };
+  render(<Booking today={TODAY} wanted={wanted} />);
+  expect(radio("2 guests").checked).toBe(true);
+  expect(radio("Friday 1 February").checked).toBe(true);
+  await screen.findByRole("radio", { name: "20:00" });
+  expect(radio("20:00").checked).toBe(true);
+});
+
+it("doesn't choose a time from the home page without enough seats", async () => {
+  slots[2].remaining = 1;
+  const wanted = { guests: "2", date: "2030-01-10", time: "20:00" };
+  render(<Booking today={TODAY} wanted={wanted} />);
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "There aren’t enough seats at 20:00 for 2 guests",
+  );
+  expect(radio(/20:00.*1 left/).checked).toBe(false);
+});
+
+it.each([
+  { guests: "9", date: "2030-01-08", time: "03:00" }, // yesterday
+  { guests: "0", date: "2030-01-13", time: "" }, // a Sunday
+  { guests: "two", date: "2030-03-12", time: "20:00" }, // 62 days ahead
+  { guests: ["2", "3"], date: ["2030-01-10", "2030-01-11"] },
+])("ignores choices that can't be booked: %o", (wanted) => {
+  render(<Booking today={TODAY} wanted={wanted} />);
+  for (const choice of screen.getAllByRole<HTMLInputElement>("radio")) {
+    expect(choice.checked).toBe(false);
+  }
+  expect(screen.getByText("Choose a day to see its times.")).toBeTruthy();
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
 it("shows but disables the times without enough seats", async () => {
   await choose("3 guests");
   expect(radio(/12:00.*Full/).disabled).toBe(true);
@@ -113,6 +146,11 @@ it("books, then shows the details and the reference", async () => {
   expect(screen.getByText("camille@example.com")).toBeTruthy();
   expect(screen.getByText("Thursday 10 January")).toBeTruthy();
   expect(screen.getByText("20:00")).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: "Back to the home page" })
+      .getAttribute("href"),
+  ).toBe("/");
   const [path, options] = fetchMock.mock.lastCall!;
   expect(path).toBe("/api/reservations");
   expect(JSON.parse(options.body)).toEqual({

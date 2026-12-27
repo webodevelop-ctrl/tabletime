@@ -14,12 +14,18 @@ import { Button } from "@/components/ui/button";
 import type { Booking as Booked } from "@/lib/day";
 import { restaurant } from "@/lib/restaurant";
 import { cn } from "@/lib/utils";
-import { BookingForm } from "./booking-form";
+import { BookingForm, type Wanted } from "./booking-form";
 
 const FORM_ID = "booking";
 
 /** The whole page: its main action is in the header and the bottom bar. */
-export function Booking({ today }: { today: string }) {
+export function Booking({
+  today,
+  wanted = {},
+}: {
+  today: string;
+  wanted?: Wanted;
+}) {
   const [sending, setSending] = useState(false);
   const [booked, setBooked] = useState<Booked | null>(null);
 
@@ -57,6 +63,7 @@ export function Booking({ today }: { today: string }) {
           <BookingForm
             id={FORM_ID}
             today={today}
+            wanted={wanted}
             sending={sending}
             onSending={setSending}
             onBooked={setBooked}
@@ -95,40 +102,59 @@ function Confirmation({ booking }: { booking: Booked }) {
   }, []);
 
   return (
-    <div
-      className={cn(
-        gutter,
-        "on-blue flex min-h-svh flex-col bg-primary pb-12 text-primary-foreground md:pb-16",
-      )}
-    >
-      <header className="flex h-14 items-center md:h-18">
-        <HomeLink />
+    <div className="md:grid md:grid-cols-12">
+      <header
+        className={cn(
+          gutter,
+          "absolute top-0 z-10 flex h-14 items-center md:h-18",
+        )}
+      >
+        <HomeLink className="text-primary-foreground max-md:focus-visible:outline-primary-foreground md:text-primary" />
       </header>
-      <main className="mt-auto pt-12">
+      <div className="relative h-72.5 overflow-clip md:sticky md:top-0 md:order-last md:col-span-5 md:h-svh">
+        {/* On a phone, a close view of the card: the photo is taller than its frame. */}
+        <div className="absolute inset-x-0 -top-77 h-160 md:inset-0 md:h-auto">
+          <Image
+            src="/photos/reserved.jpg"
+            alt="A card on a restaurant table that reads “Reserved, Chez Lina”"
+            fill
+            loading="eager"
+            sizes="(max-width: 767px) 60rem, 150vh"
+            className="object-cover object-[27%_50%]"
+          />
+        </div>
+      </div>
+      <main
+        className={cn(
+          gutter,
+          "pt-6 pb-12 md:col-span-7 md:flex md:min-h-svh md:flex-col md:justify-center md:pt-26",
+        )}
+      >
         <h1
           ref={title}
           tabIndex={-1}
-          className="display max-w-[14ch] text-[clamp(2.5rem,7.4vw,8rem)] focus-visible:outline-none"
+          className="display text-[min(10.8vw,3.5rem)] leading-[0.95] tracking-[-0.035em] focus-visible:outline-none md:text-[clamp(3rem,5.6vw,7rem)]"
         >
-          Your table is booked
+          Your table <br />
+          is booked
         </h1>
-        <BookingFacts booking={booking} className="mt-10 md:mt-16" />
-        <p className="mt-10 max-w-[32rem] text-lg text-pretty md:mt-16">
+        <BookingFacts booking={booking} compact className="mt-6 md:mt-12" />
+        <p className="mt-6 max-w-[32rem] leading-[1.45] font-semibold text-pretty md:mt-12 md:text-lg">
           We’re sending the details to{" "}
-          <span className="font-bold wrap-anywhere">{booking.email}</span>, with
-          a link to cancel. We’re at {restaurant.street}, {restaurant.city}. No
-          email, or a question? Call us:
+          <span className="font-black wrap-anywhere">{booking.email}</span>,
+          with a link to cancel. We’re at {restaurant.street}, {restaurant.city}
+          . No email, or a question? Call us:
         </p>
         <a
           href={restaurant.phone.href}
-          className="mt-2 inline-flex min-h-11 items-center text-2xl font-bold underline decoration-2 underline-offset-[0.25em] hover:decoration-4 md:text-4xl"
+          className="mt-2 inline-flex min-h-11 items-center self-start text-2xl font-bold underline decoration-2 underline-offset-[0.25em] hover:decoration-4"
         >
           {restaurant.phone.label}
         </a>
         <div className="mt-8">
           <Link
             href="/"
-            className="inline-flex h-13 items-center justify-center bg-background px-6 text-lg font-bold text-primary transition-colors duration-200 hover:bg-foreground hover:text-background"
+            className="inline-flex h-13 items-center justify-center bg-primary px-6 text-lg font-bold text-primary-foreground transition-colors duration-200 hover:bg-foreground"
           >
             Back to the home page
           </Link>

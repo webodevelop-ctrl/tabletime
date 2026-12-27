@@ -1,6 +1,6 @@
 # Photo sources
 
-Eight photos from Unsplash, downloaded on 2026-12-23. Each photo's own page was checked that day and says "Free to use under the Unsplash License".
+Nine photos from Unsplash: eight downloaded on 2026-12-23, `reserved.jpg` on 2026-12-27. Each photo's own page was checked on the day of its download and says "Free to use under the Unsplash License".
 
 The [Unsplash License](https://unsplash.com/license) allows free commercial use and changes, with no permission or credit required, though credit is appreciated. It doesn't allow selling the photos without significant modification, or compiling them into a similar or competing service.
 
@@ -16,9 +16,11 @@ Don't present these photos as pictures of Chez Lina's own rooms, staff or dishes
 | `beef-stew.jpg`          | Dark meat stew with carrots, in a white bowl on a wooden table (place not given)                                           | [Dai López](https://unsplash.com/@dpezto)                       | [71gD9JoiPQY](https://unsplash.com/photos/a-bowl-of-food-71gD9JoiPQY)                                        | Unsplash License |
 | `roast-chicken.jpg`      | Roast chicken with thyme, small potatoes, vegetables and gravy (Gallopin, Paris)                                           | [Arielle Allouche](https://unsplash.com/@themiscellanista)      | [YrEfyWkms1k](https://unsplash.com/photos/dish-on-white-ceramic-plate-YrEfyWkms1k)                           | Unsplash License |
 | `creme-caramel.jpg`      | Crème caramel with cream, and a coffee, on a round marble table (Dreamin Man café, Paris)                                  | [Veronika Martinelli](https://unsplash.com/@veronikamartinelli) | [edAWhBCgEqs](https://unsplash.com/photos/white-ceramic-plate-with-cappuccino-edAWhBCgEqs)                   | Unsplash License |
+| `reserved.jpg`           | Restaurant table set for two at night, with a small lamp, a "Reserved" card and city lights behind (place not given)       | [Hitesh Dewasi](https://unsplash.com/@iamhiteshdewasi)          | [5JwBbnyZzfc](https://unsplash.com/photos/white-ceramic-plate-on-brown-wooden-table-5JwBbnyZzfc)             | Unsplash License |
 
 ## Changes
 
-- All photos were downloaded at 2400 px wide.
+- All photos are 2400 px wide.
 - `creme-caramel.jpg` was then made slightly warmer and darker, to match the evening light of the others.
-- `public/share.jpg`, shown when the site is shared, is a screenshot of the home page's opening: the name above `kitchen-pass.jpg`, at 1200 × 630.
+- `reserved.jpg` was then changed in two places: the brand printed on the card was replaced with "Chez Lina", and the strip of background under the edge of the table was covered with the black of that edge.
+- `public/share.jpg`, shown when the site is shared, is a screenshot of the home page's opening without its header and booking bar: the title on `reserved.jpg`, at 1200 × 630.

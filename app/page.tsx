@@ -3,7 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { BookLink } from "@/components/book-link";
 import { CallButton } from "@/components/call-button";
+import { Button } from "@/components/ui/button";
 import { timeNow, today } from "@/lib/dates";
+import { bookableDays, formatDay, guests, PARTY_SIZES } from "@/lib/day";
 import { highlights, menu, type Dish } from "@/lib/menu";
 import { openingLine } from "@/lib/opening";
 import { restaurant } from "@/lib/restaurant";
@@ -30,7 +32,7 @@ export const metadata: Metadata = {
       url: "/share.jpg",
       width: 1200,
       height: 630,
-      alt: "Chez Lina in large blue letters, above two people at a lit kitchen pass with copper lamps",
+      alt: "Book your table online, in large white letters over a restaurant table at night, with a card that reads Reserved, Chez Lina",
     },
   },
   twitter: { card: "summary_large_image" },
@@ -66,7 +68,7 @@ export default function HomePage() {
       <header
         className={cn(
           gutter,
-          "sticky top-0 z-20 grid h-14 grid-cols-[1fr_auto] items-center bg-background md:h-18 md:grid-cols-[1fr_auto_1fr]",
+          "opening-header sticky top-0 z-20 grid h-14 grid-cols-[1fr_auto] items-center bg-background md:h-18 md:grid-cols-[1fr_auto_1fr]",
         )}
       >
         <nav aria-label="Main" className="flex gap-6 lg:gap-8">
@@ -79,7 +81,7 @@ export default function HomePage() {
         </nav>
         <a
           href="#top"
-          className="small-name inline-flex h-11 items-center text-xl font-extrabold tracking-tight text-primary font-stretch-expanded"
+          className="inline-flex h-11 items-center text-xl font-extrabold tracking-tight text-primary font-stretch-expanded"
         >
           {restaurant.name}
         </a>
@@ -96,29 +98,33 @@ export default function HomePage() {
       </header>
 
       <main>
-        <section className="flex min-h-[calc(100svh-3.5rem)] flex-col md:min-h-[calc(100svh-4.5rem)]">
-          <div className={gutter}>
-            <h1 className="big-name font-extrabold text-primary font-stretch-expanded">
-              Chez <br className="sm:hidden" />
-              Lina
+        {/* As tall as the window, and never too short for the photo. */}
+        <section className="relative isolate -mt-14 min-h-[max(100svh,59.64vw+28.76rem)] overflow-clip bg-foreground text-background sm:min-h-[max(100svh,15.775vw+29.55rem)] md:-mt-18">
+          <Image
+            src="/photos/reserved.jpg"
+            alt="A restaurant table set for two at night, with city lights behind it and a card that reads “Reserved, Chez Lina”"
+            fill
+            preload
+            sizes="(max-aspect-ratio: 3/2) 156vh, 100vw"
+            className="-z-10 origin-[31%_100%] scale-104 object-cover object-[31%_66%] brightness-90 md:scale-100"
+          />
+          <div
+            className={cn(
+              gutter,
+              "flex min-h-svh flex-col pt-[max(5.125rem,34.3svh-41.6vw-3px)] pb-24 md:pt-27 md:pb-9",
+            )}
+          >
+            <h1 className="opening-title display text-[min(14.9vw,10svh)] leading-[0.93] tracking-[-0.035em] whitespace-nowrap md:text-[min(9.17vw,18svh)]">
+              Book <br className="md:hidden" />
+              your <br className="hidden md:inline" />
+              table <br className="md:hidden" />
+              online
             </h1>
-            <p className="flex flex-col justify-between gap-x-6 pt-4 pb-5 font-semibold md:grid md:grid-cols-[1fr_auto] md:pt-5 md:text-lg xl:flex xl:flex-row">
-              <span>French bistro, {restaurant.street}, Paris</span>
-              <span>{openingLine(today(), timeNow())}</span>
-              <span className="md:col-start-2">
-                Lunch and dinner, Tuesday to Saturday
-              </span>
+            <p className="mt-4 leading-[1.4] font-semibold md:hidden">
+              <span className="block">French bistro in Paris</span>
+              <span className="block">{openingLine(today(), timeNow())}</span>
             </p>
-          </div>
-          <div className="relative min-h-80 flex-1">
-            <Image
-              src="/photos/kitchen-pass.jpg"
-              alt="The lit kitchen seen from the dark dining room, with copper lamps over the pass and cane-back chairs in front"
-              fill
-              preload
-              sizes="(max-width: 767px) 170vw, 100vw"
-              className="object-cover object-[52%_60%]"
-            />
+            <BookingBar />
           </div>
         </section>
 
@@ -318,6 +324,67 @@ export default function HomePage() {
         <CallButton className="size-13" />
       </div>
     </>
+  );
+}
+
+/** The first choices of a booking: `/book` opens with them made. */
+function BookingBar() {
+  const day = today();
+  return (
+    <form
+      action="/book"
+      className="mt-auto hidden h-21 self-end bg-background text-foreground md:flex"
+    >
+      <BarChoice label="Guests" name="guests" defaultValue="2">
+        {PARTY_SIZES.map((size) => (
+          <option key={size} value={size}>
+            {guests(size)}
+          </option>
+        ))}
+      </BarChoice>
+      <BarChoice label="Day" name="date">
+        {bookableDays(day).map((date) => (
+          <option key={date} value={date}>
+            {date === day
+              ? "Today"
+              : formatDay(date, {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                })}
+          </option>
+        ))}
+      </BarChoice>
+      <BarChoice label="Time" name="time" defaultValue="20:00">
+        {[...restaurant.lunch, ...restaurant.dinner].map((time) => (
+          <option key={time}>{time}</option>
+        ))}
+      </BarChoice>
+      <Button
+        type="submit"
+        className="h-full px-10 text-xl focus-visible:outline-primary-foreground"
+      >
+        Book a table
+      </Button>
+    </form>
+  );
+}
+
+/** A native select that fills its part of the bar, under its label. */
+function BarChoice({
+  label,
+  ...props
+}: React.ComponentProps<"select"> & { label: string }) {
+  return (
+    <label className="relative border-r">
+      <span className="pointer-events-none absolute top-4.75 left-7 text-sm font-semibold text-muted-foreground">
+        {label}
+      </span>
+      <select
+        className="field-sizing-content h-full cursor-pointer appearance-none px-7 pt-5 text-[1.1875rem] font-bold hover:text-primary focus-visible:-outline-offset-3"
+        {...props}
+      />
+    </label>
   );
 }
 

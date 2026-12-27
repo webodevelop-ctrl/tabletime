@@ -144,13 +144,13 @@
     }
   }
   body {
-    timeline-scope: --big-name;
+    timeline-scope: --opening-title;
   }
   ::selection {
     background: var(--primary);
     color: var(--primary-foreground);
   }
-  :is(a, button, input, summary, [tabindex]):focus-visible {
+  :is(a, button, input, select, summary, [tabindex]):focus-visible {
     outline: 3px solid var(--primary);
     outline-offset: 3px;
   }
@@ -172,38 +172,31 @@
     text-wrap: balance;
   }
 
-  /* Fills the width between the gutters: two lines on a phone, one from 640px. */
-  .big-name {
-    font-size: calc((100vw - 2.5rem) / 2.75);
-    line-height: 0.82;
-    letter-spacing: -0.02em;
-    white-space: nowrap;
-    view-timeline: --big-name;
+  .opening-title {
+    view-timeline: --opening-title;
     view-timeline-inset: 3.5rem 0;
   }
   @media (min-width: 48rem) {
-    .big-name {
+    .opening-title {
       view-timeline-inset: 4.5rem 0;
-    }
-  }
-  @media (min-width: 40rem) {
-    .big-name {
-      font-size: calc((100vw - 4rem) / 5.2);
-    }
-  }
-  @media (min-width: 64rem) {
-    .big-name {
-      font-size: calc((100vw - 6rem) / 5.2);
     }
   }
 }
 
-/* The small name shows once the big one has left. It only fades, so it also runs with reduced motion. */
+/* Over the opening photo, the header is clear, with white text. It turns white
+   when the title reaches it, in one step: a fade would pass through gray text on
+   gray. No movement, so it also runs with reduced motion. */
 @supports (animation-timeline: view()) {
-  .small-name {
-    animation: appear linear both;
-    animation-timeline: --big-name;
-    animation-range: exit 55% exit 100%;
+  .opening-header {
+    animation: clear-ground step-end both;
+  }
+  .opening-header a {
+    animation: white-text step-end both;
+  }
+  .opening-header,
+  .opening-header a {
+    animation-timeline: --opening-title;
+    animation-range: cover 0% exit 0%;
   }
 }
 
@@ -259,13 +252,15 @@
   }
 }
 
-@keyframes appear {
+@keyframes clear-ground {
   from {
-    visibility: hidden;
-    opacity: 0;
+    background-color: transparent;
   }
-  to {
-    visibility: visible;
-    opacity: 1;
+}
+
+@keyframes white-text {
+  from {
+    color: var(--primary-foreground);
+    outline-color: var(--primary-foreground);
   }
 }

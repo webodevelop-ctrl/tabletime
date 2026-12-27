@@ -1,18 +1,50 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { today } from "@/lib/dates";
+import { openDayFrom } from "@/lib/day";
 import { highlights, menu } from "@/lib/menu";
 import HomePage from "./page";
 
 beforeEach(() => {
   render(<HomePage />);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
-it("shows the restaurant name", () => {
+it("invites to book, under the restaurant name", () => {
   expect(
-    screen.getByRole("heading", { level: 1, name: "Chez Lina" }),
+    screen.getByRole("heading", { level: 1, name: "Book your table online" }),
   ).toBeTruthy();
+  expect(
+    within(screen.getByRole("banner")).getByRole("link", { name: "Chez Lina" }),
+  ).toBeTruthy();
+});
+
+it("sends the first choices to the booking page: two, the next open day, 20:00", () => {
+  const form = screen
+    .getByRole("button", { name: "Book a table" })
+    .closest("form")!;
+  expect(form.method).toBe("get");
+  expect(form.getAttribute("action")).toBe("/book");
+  expect(Object.fromEntries(new FormData(form))).toEqual({
+    guests: "2",
+    date: openDayFrom(today()),
+    time: "20:00",
+  });
+});
+
+it.each([
+  ["Today", "an open day", "2026-12-23T12:00:00Z"],
+  ["Tue 29 Dec", "a closed day", "2026-12-27T12:00:00Z"],
+])("offers %s first on %s", (label, _, now) => {
+  cleanup();
+  vi.setSystemTime(now);
+  render(<HomePage />);
+  const day = screen.getByLabelText<HTMLSelectElement>("Day");
+  expect(day.selectedOptions[0].textContent).toBe(label);
 });
 
 it("lists every dish with its price", () => {

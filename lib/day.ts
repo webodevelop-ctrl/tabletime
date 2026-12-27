@@ -45,6 +45,13 @@ export function openDayFrom(day: string): string {
   return open;
 }
 
+/** The open days a guest can book online, from today to 60 days ahead. */
+export function bookableDays(today: string): string[] {
+  return Array.from({ length: 61 }, (_, count) => addDays(today, count)).filter(
+    isOpenDay,
+  );
+}
+
 /** Tuesday to Saturday of the day's week. A Sunday looks ahead. */
 export function openWeek(day: string): string[] {
   const open = openDayFrom(day);
@@ -88,6 +95,9 @@ export function daySlots(
       };
     });
 }
+
+/** The parties a guest can book online. Larger ones call. */
+export const PARTY_SIZES = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export function guests(count: number): string {
   return `${count} ${count === 1 ? "guest" : "guests"}`;

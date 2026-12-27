@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { formatDay } from "../lib/day";
 
 // The API is replaced here, so these tests never change the demo data.
 test("a guest books on a small phone, after a slot fills", async ({ page }) => {
@@ -78,4 +79,28 @@ test("a guest books on a small phone, after a slot fills", async ({ page }) => {
   ).toBeInViewport();
   await expect(page.getByText("ABC234")).toBeVisible();
   expect(sent.map(({ time }) => time)).toEqual(["20:00", "20:30"]);
+});
+
+test("the bar on the home page starts the booking on a computer", async ({
+  page,
+}) => {
+  await page.route("**/api/availability?*", (route) =>
+    route.fulfill({ json: [{ time: "19:30", remaining: 4 }] }),
+  );
+  await page.goto("/");
+  const bar = (name: string) =>
+    page.getByRole("combobox", { name, exact: true });
+  await bar("Guests").selectOption("4 guests");
+  const second = bar("Day").locator("option").nth(1);
+  const date = (await second.getAttribute("value"))!;
+  await bar("Day").selectOption(date);
+  await bar("Time").selectOption("19:30");
+  await page.getByRole("button", { name: "Book a table" }).click();
+
+  await expect(page).toHaveURL(`/book?guests=4&date=${date}&time=19%3A30`);
+  await expect(page.getByRole("radio", { name: "4 guests" })).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: formatDay(date), exact: true }),
+  ).toBeChecked();
+  await expect(page.getByRole("radio", { name: "19:30" })).toBeChecked();
 });

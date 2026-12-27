@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   ACTIONS,
   actionsFor,
+  bookableDays,
   daySlots,
   formatDay,
   openDayFrom,
@@ -32,6 +33,21 @@ it.each<[Status, string, Status[]]>([
   // Still the 23rd in Paris, only just.
   vi.useFakeTimers({ now: new Date("2026-12-23T22:30:00Z") });
   expect(actionsFor({ status, date })).toEqual(actions);
+});
+
+it("offers the open days from today to 60 days ahead", () => {
+  const days = bookableDays("2026-12-23");
+  expect(days.slice(0, 5)).toEqual([
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-29",
+  ]);
+  // The 60th day, 21 February, is a Sunday.
+  expect(days.at(-1)).toBe("2027-02-20");
+  // On a Sunday, the first day is the next Tuesday.
+  expect(bookableDays("2026-12-27")[0]).toBe("2026-12-29");
 });
 
 it.each([

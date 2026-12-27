@@ -5,7 +5,7 @@ description: Chez Lina's visual rules - color tokens, typography, photos, layout
 
 # Chez Lina design rules
 
-The restaurant's name is the architecture: electric blue, as wide as the screen, on pure white. Everything after it is quieter, and the photos carry all the warmth.
+The home page opens on one full-screen photo, with a large white title. Everything after it is quieter: one electric blue on pure white, and the photos carry all the warmth.
 
 These rules come from `DESIGN.md`, which explains the reasons and gives every exact value. The home page (`app/page.tsx`, `app/globals.css`) is the reference implementation. If a design decision changes, update `DESIGN.md` and this file together.
 
@@ -17,15 +17,15 @@ Use the Tailwind classes backed by `app/globals.css`. Never write a raw color in
 
 | Color | Class | Use on public pages |
 |---|---|---|
-| Electric Blue `#1230f5` | `primary` | The restaurant's name, the booking action, interaction states, the closing field |
-| White | `background`, `primary-foreground` | The page, header and bottom bar; all text on blue |
+| Electric Blue `#1230f5` | `primary` | The restaurant's name, the main action, interaction states, the closing field |
+| White | `background`, `primary-foreground` | The page, header, booking bar and bottom bar; all text on blue and on the opening photo |
 | Ink | `foreground` | Headings, text, call button, hover ground of booking buttons |
-| Quiet Ink | `muted-foreground` | Secondary text such as dish descriptions, on white only |
+| Quiet Ink | `muted-foreground` | Secondary text such as dish descriptions and small labels, on white only |
 | Error Red | `destructive` | Errors only |
 
 - Blue is the only accent. At rest on white it is never used for a heading, a price or decoration.
 - On blue, all text is full white: no tint, no reduced opacity, no Ink.
-- Corners are square. No borders, dividers, cards, shadows, gradients, blur or translucent layers.
+- Corners are square. No borders, dividers, cards, shadows, gradients, blur or translucent layers. The hairlines between the fields of the booking bar are the one exception.
 - There is no dark theme on the site.
 
 ## Typography
@@ -34,7 +34,7 @@ Mona Sans only, in two widths. Expanded (`.display`, or `font-stretch-expanded` 
 
 | Role | Classes |
 |---|---|
-| Big name, home page only | `big-name font-extrabold text-primary font-stretch-expanded` |
+| Title on the opening photo, home page only | `opening-title display text-[min(14.9vw,10svh)] md:text-[min(9.17vw,18svh)]` |
 | One-word section title | `display text-[clamp(3.5rem,9vw,9rem)]` |
 | Title on the blue field | `display max-w-[14ch] text-[clamp(2.5rem,7.4vw,8rem)]` |
 | Full-sentence heading | `display text-[clamp(2.25rem,4.6vw,5rem)]` |
@@ -51,7 +51,7 @@ Mona Sans only, in two widths. Expanded (`.display`, or `font-stretch-expanded` 
 ## Photos
 
 - Every photo touches at least one side of the page. In a text split, it runs through the outer gutter; the text keeps the gutter.
-- Full color, square corners, no frame, caption, tint or overlay. Text and photos never overlap.
+- Full color, square corners, no frame, caption, tint or overlay. Text and photos never overlap, except on the opening photo, 10% darker, and for the name at the top of the confirmation on a phone.
 - Crop to 4:3, 4:5, 1:1, 3:2 or 2:3, and set `object-position` so the subject stays in view at both sizes.
 - Use `next/image` with a `sizes` value that matches the displayed width. Preload only the opening photo.
 - Alt text describes what is visible. Never present a stock photo as Chez Lina's own room, staff or dish.
@@ -65,8 +65,8 @@ Mona Sans only, in two widths. Expanded (`.display`, or `font-stretch-expanded` 
 | Grid | One column; photo pairs stay side by side, 3+2 or 2+3 | 12 columns, `gap-x-12`, varied splits (6/6, 5/7, 7/4) |
 | Between major sections | 7rem (`pt-28`) | 12rem (`md:pt-48`) |
 | Between groups | 6rem (`mt-24`) | 10rem (`md:mt-40`) |
-| Header | Sticky, 3.5rem; no menu button | Sticky, 4.5rem; small name centered, booking button on the right |
-| Booking | Fixed bottom bar: "Book a table" and call button | In the header |
+| Header | Sticky, 3.5rem; no menu button | Sticky, 4.5rem; name centered, booking button on the right |
+| Booking | Fixed bottom bar: "Book a table" and call button | In the header, and in the booking bar on the opening photo |
 
 - Separate sections with space, never with a line.
 - Don't cap the page width. Cap only running text.
@@ -78,12 +78,14 @@ Mona Sans only, in two widths. Expanded (`.display`, or `font-stretch-expanded` 
 
 ## Components
 
-Reuse what exists. `Photo`, `DishList` and `Times` are local to `app/page.tsx`: move one to `components/` when a second page needs it, rather than copying it.
+Reuse what exists. `BookingBar`, `Photo`, `DishList` and `Times` are local to `app/page.tsx`: move one to `components/` when a second page needs it, rather than copying it.
 
 - **Booking button:** `BookLink`, always worded "Book a table". 3rem high in the header; `h-13 text-lg` and full width in the bottom bar; `inverted h-16 px-10 text-xl` on blue, from 768px only.
 - **Call button:** Ink square, white phone icon, accessible name with the number. `size-13` in the bottom bar; `size-12` in the header from 768px to 1023px, where the number doesn't fit.
+- **Booking bar:** home page, from 768px only. Guests, day and time in native selects on white, then the booking button, all `h-21`. It opens `/book` with these choices made.
 - **Navigation link:** plain semibold Ink text, `h-11`.
-- **Small name:** blue, `text-xl`, expanded. On the home page it appears as the big name leaves (`small-name`).
+- **Name:** blue, `text-xl`, expanded, always visible.
+- **Header over the opening photo:** clear, with white text (`opening-header`). It turns white in one step when the title reaches it.
 - **Dish list:** name left, price right, on one baseline; description below in Quiet Ink, at most 36rem wide. No dots, lines or currency sign.
 - **Closing field:** `on-blue bg-primary text-primary-foreground`, full width: large title, then small bold headings above large bold facts.
 - **Phone and address links on blue:** always underlined, at least 44px high.
@@ -93,9 +95,9 @@ Reuse what exists. `Photo`, `DishList` and `Times` are local to `app/page.tsx`: 
 | State | Rule |
 |---|---|
 | Hover, booking button | Ink ground, white text, 200ms, in both versions |
-| Hover, navigation link | Blue text with an underline offset by 0.3em |
+| Hover, navigation link | Blue text with an underline offset by 0.3em; the text stays white over the opening photo |
 | Hover, phone link on blue | Underline thickens from 2px to 4px |
-| Focus | Solid 3px outline, offset 3px: blue on white, white on blue (`.on-blue`) |
+| Focus | Solid 3px outline, offset 3px: blue on white, white on blue (`.on-blue`) and on the opening photo |
 | Motion on scroll | `uncover` on photos, `rise` on dishes. CSS only; the opening screen has no entrance animation |
 | Reduced motion or no support | Everything is visible in its final state. Reveals move content but never fade it |
 
